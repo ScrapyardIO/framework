@@ -2,10 +2,12 @@
 
 namespace ScrapyardIO\Tests\Fixtures;
 
+use GeneralPurposeIO\Contracts\I2C\WritesLeadFromMemory;
+use GeneralPurposeIO\Contracts\NutsAndBolts\WritesFromMemory;
 use GeneralPurposeIO\I2C\I2CTransport;
 
-/** Records every message it is asked to send; answers reads with zeros. */
-final class FakeI2CTransport extends I2CTransport
+/** Records every message it is asked to send; answers reads with zeros. A send from memory logs its lead in hex and its spans as address+length, and reads nothing. */
+final class FakeI2CTransport extends I2CTransport implements WritesFromMemory, WritesLeadFromMemory
 {
     /** @var list<string> every message any fake slave sent, "<bus>:<address>:<hex>", oldest first */
     public static array $log = [];
@@ -88,6 +90,27 @@ final class FakeI2CTransport extends I2CTransport
         }
 
         return array_map('strlen', $chunks);
+    }
+
+    public function writeFrom(array $spans): int
+    {
+        $this->ensureOpen();
+        $this->awaitTurn();
+        self::$log[] = "{$this->bus->device}:{$this->address}:writeFrom:".implode(',', array_map(fn (array $span): string => "{$span[0]}+{$span[1]}", $spans));
+
+        return array_sum(array_column($spans, 1));
+    }
+
+    public function writeLeadFrom(array|string $lead, array $spans): int
+    {
+        $bytes = is_array($lead) ? array2bytes($lead) : $lead;
+
+        $this->ensureOpen();
+        $this->ensureFits(strlen($bytes) + array_sum(array_column($spans, 1)));
+        $this->awaitTurn();
+        self::$log[] = "{$this->bus->device}:{$this->address}:writeLeadFrom:".bin2hex($bytes).':'.implode(',', array_map(fn (array $span): string => "{$span[0]}+{$span[1]}", $spans));
+
+        return strlen($bytes) + array_sum(array_column($spans, 1));
     }
 
     protected function release(): void

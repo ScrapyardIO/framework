@@ -297,3 +297,57 @@ it('keeps the worker\'s RemoteException, trace and all, behind the localized exc
         ->and($caught->getPrevious()->remote_trace)->toBe('#0 worker');
 });
 
+
+it('sends spans of memory off the loop, settling with what writeFrom() returns', function () {
+    $loop = testLoop();
+    $slave = offloadingI2C($loop, new InlinePool($loop))->device(1, 0x3C);
+
+    expect($slave->via()->writeFrom([[0x1000, 4], [0x2000, 2]])->wait())->toBe(6)
+        ->and(FakeI2CTransport::$log)->toBe(['1:60:writeFrom:4096+4,8192+2']);
+});
+
+it('queues a send from memory behind the slave\'s jobs before it', function () {
+    $loop = testLoop();
+    $pool = new ManualPool($loop);
+    $slave = offloadingI2C($loop, $pool)->device(1, 0x3C);
+
+    $a = $slave->via()->write([0x01]);
+    $b = $slave->via()->writeFrom([[0x1000, 4]]);
+
+    expect($pool->running)->toHaveCount(1);
+
+    $pool->finish();
+    $loop->until(fn (): bool => $a->settled() && count($pool->running) === 1);
+    $pool->finish();
+    $loop->until(fn (): bool => $b->settled());
+
+    expect(FakeI2CTransport::$log)->toBe(['1:60:01', '1:60:writeFrom:4096+4']);
+});
+
+it('rejects an offloaded send from memory whose worker is in another process, by name', function () {
+    $loop = testLoop();
+    $pool = new ManualPool($loop);
+    $promise = offloadingI2C($loop, $pool)->device(1, 0x3C)->via()->writeFrom([[0x1000, 4]]);
+
+    $pool->fail(new RemoteException(I2CException::class, I2CException::memoryInAnotherProcess(getmypid(), getmypid() + 1)->getMessage(), '#0 worker'));
+
+    expect(fn () => $promise->wait())->toThrow(I2CException::class, 'a pool that runs its workers as threads')
+        ->and(FakeI2CTransport::$log)->toBe([]);
+});
+
+it('sends a lead and spans of memory off the loop as one write, settling with what writeLeadFrom() returns', function () {
+    $loop = testLoop();
+    $slave = offloadingI2C($loop, new InlinePool($loop))->device(1, 0x3C);
+
+    expect($slave->via()->writeLeadFrom([0x40], [[0x1000, 4], [0x2000, 2]])->wait())->toBe(7)
+        ->and($slave->via()->writeLeadFrom("\x00\x21", [[0x3000, 1]])->wait())->toBe(3)
+        ->and(FakeI2CTransport::$log)->toBe(['1:60:writeLeadFrom:40:4096+4,8192+2', '1:60:writeLeadFrom:0021:12288+1']);
+});
+
+it('rejects an offloaded lead and spans that do not fit in one message, and nothing reaches the bus', function () {
+    $loop = testLoop();
+    $slave = offloadingI2C($loop, new InlinePool($loop))->device(1, 0x3C);
+
+    expect(fn () => $slave->via()->writeLeadFrom([0x40], [[0x1000, 8192]])->wait())->toThrow(I2CException::class, '8193 bytes is longer than the 8192-byte I2C message limit.')
+        ->and(FakeI2CTransport::$log)->toBe([]);
+});

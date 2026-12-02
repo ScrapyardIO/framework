@@ -1,10 +1,10 @@
 ---
 type: Concept
 title: Display panels
-description: DisplayPanel and its children — the contract a pixel panel exposes so Surface EmbeddedDisplays can draw for it. Base plus WindowAddressable (and PipeablePanel under it), RefreshesOnCommand, Switchable; WritesFromMemory for the bus.
+description: DisplayPanel and its children — the contract a pixel panel exposes so Surface EmbeddedDisplays can draw for it. Base plus WindowAddressable (and PipeablePanel under it), TransmitsFromMemory, RefreshesOnCommand, Switchable; NutsAndBolts\WritesFromMemory for the bus.
 tags: [contracts, integrated-circuits, display, panel, surface]
 status: draft
-generated: { by: claude-fable-5-1/claude-code, at: "2026-09-18T19:30:00Z" }
+generated: { by: claude-opus-5-5/claude-code, at: "2026-12-02T02:53:45Z" }
 sources:
   - id: panel
     resource: src/GeneralPurposeIO/Contracts/IntegratedCircuits/DisplayPanel.php
@@ -21,9 +21,15 @@ sources:
   - id: switch
     resource: src/GeneralPurposeIO/Contracts/IntegratedCircuits/Switchable.php
     title: Switchable
+  - id: memory
+    resource: src/GeneralPurposeIO/Contracts/NutsAndBolts/WritesFromMemory.php
+    title: WritesFromMemory
+  - id: from-memory
+    resource: src/GeneralPurposeIO/Contracts/IntegratedCircuits/TransmitsFromMemory.php
+    title: TransmitsFromMemory
   - id: tests
-    resource: tests/Contracts/DisplayPanelContractsTest.php
-    title: contract shape tests
+    resource: tests/IntegratedCircuits/TransmitsFromMemoryTest.php
+    title: TransmitsFromMemory shape and the no-Surface walk
 ---
 
 # Shape
@@ -36,9 +42,9 @@ ST77xx already had; the contract caught up with the chips.[^panel][^tests]
 
 # Packing is Surface's word, and stays out of here
 
-A panel driver also implements `Surface\Contracts\Framebuffers\FormatSpecification`,
-and `EmbeddedDisplayManager::attach()` asks for the intersection
-`DisplayPanel&FormatSpecification`. `DisplayPanel` briefly extended it; that
+A panel driver also answers a `Surface\NutsAndBolts\FormatSpec` from its
+own `formatSpec()`, and Surface asks for both. `DisplayPanel` briefly
+extended Surface's format interface; that
 put `use Surface\...` inside `gpio/contracts`, which every protocol split
 and both `scrapyard-*` adapters require — a PWM fan board would have pulled
 in a graphics package to say nothing about pixels. The direction is one way:
@@ -51,6 +57,7 @@ Children, each `extends DisplayPanel`:
 |---|---|---|
 | `WindowAddressable` | nothing — a marker: `transmit()` honours origin and size | SSD1306, ST7735 / ST7789 / ST7796 |
 | `PipeablePanel` (extends `WindowAddressable`) | `openWindow(x, y, w, h)`: window + memory write started, data line high; `pixelBus(): ?WritesFromMemory` | ST7735 / ST7789 / ST7796 on spidev |
+| `TransmitsFromMemory` | `transmitFrom(int $origin_x, int $origin_y, array $spans, ?int $frame_width = null, ?int $frame_height = null): void`: `transmit()` with the bytes at `[address, length]` spans in this process, packed per the chip's format, valid until it returns; the chip frames them for its own connection; `CircuitException` when that connection cannot send from memory | SSD1306 (I2C, SPI) |
 | `RefreshesOnCommand` | `refresh(RefreshMode $mode = RefreshMode::FULL): void` | ePaper (SSD1608, JD79661, Spectra 6) — no package yet |
 | `Switchable` | `setDisplay(bool $on): void` | SSD1306, ST77xx |
 
@@ -71,7 +78,8 @@ Children, each `extends DisplayPanel`:
 
 # Consumer rule (Surface EmbeddedDisplays)
 
-`WindowAddressable` → send damage regions. Otherwise → whole frame. `PipeablePanel` + `direct: true` → Surface's `DirectEDisplay`: per region `openWindow()` then `pixelBus()->writeFrom([[address, length], …])` straight out of ext-fb memory, no PHP bytes. `SPI\WritesFromMemory::writeFrom()`: spans in order under one chip select, addresses trusted; `SPIException::memoryNeedsNativeBitOrder()` where bits are reversed in software.
+`WindowAddressable` → send damage regions. Otherwise → whole frame. `PipeablePanel` → per region `openWindow()`, then `pixelBus()->writeFrom([[address, length], …])`: the window's bytes sent from memory in this process, no PHP bytes. `NutsAndBolts\WritesFromMemory::writeFrom()`: spans in order as one write to the slave, addresses trusted; it throws the protocol's own `GPIOLevelException` subclass when the bus cannot send from memory as configured, on SPI `SPIException::memoryNeedsNativeBitOrder()` where bits are reversed in software.
+`TransmitsFromMemory` → `transmitFrom()` with the region's spans; the chip, not the consumer, knows its connection. `transmit()` with a list stays beside it.
 `RefreshesOnCommand` → `refresh()` once per frame after the last transmit.
 `Switchable` → `setDisplay(false)` on close, and show/hide map to it.
 

@@ -281,11 +281,12 @@ A chip driver ships its own multi-step work as a `Contracts\NutsAndBolts\BusJob`
 | `IntegratedCircuits\Bootable` | a chip with `boot()` / `hasBooted()`: implement `_boot()`; boots in the constructor when `$boot_now` is true |
 | `IntegratedCircuits\DataRegister` | readonly register breakout: `toBits()`, `toByte()`, `fromByte()`, `none()` |
 | `Contracts\IntegratedCircuits\Sensor`, `Actuator`, `DisplayPanel` | what kind of chip it is |
-| `Contracts\IntegratedCircuits\Switchable`, `WindowAddressable`, `PipeablePanel`, `RefreshesOnCommand` | what a display panel can do; a `PipeablePanel` is fed straight from memory over a `Contracts\SPI\WritesFromMemory` bus |
+| `Contracts\IntegratedCircuits\Switchable`, `WindowAddressable`, `PipeablePanel`, `TransmitsFromMemory`, `RefreshesOnCommand` | what a display panel can do; a `PipeablePanel` is fed straight from memory over a `Contracts\NutsAndBolts\WritesFromMemory` bus, and a `TransmitsFromMemory` panel takes spans of memory and frames them for its own connection |
 | `Contracts\IntegratedCircuits\ReadWriter` | `read($register, $length)` / `write($register, $data)` for a chip transport |
 | `Contracts\IntegratedCircuits\DataCommander` | `data($bytes)` / `command($register, $data)` for a chip with a data/command line |
 | `Contracts\NutsAndBolts\Splices16Bits` | split 16-bit registers into bytes, and decode signed little-endian values |
 | `Contracts\NutsAndBolts\BusJob` | multi-step bus work that `via()->run()` can offload |
+| `Contracts\NutsAndBolts\WritesFromMemory`, `Contracts\I2C\WritesLeadFromMemory` | a bus that sends spans of this process's memory with no copy into PHP; on I2C, a lead and then the spans as one write |
 | `Contracts\IntegratedCircuits\CircuitException` | base for a chip's exceptions |
 
 The global helpers `array2bytes()`, `bytes2array()`, `byte2bits()` and `bits2byte()` convert between byte arrays, binary strings and bits.

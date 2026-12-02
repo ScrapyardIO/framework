@@ -330,3 +330,39 @@ it('makes a blocking call wait while a job\'s select() holds the bus, even on th
 
     expect(FakeSPITransport::$log)->toBe(['1:1:select', '1:1:write:01', '1:1:write:02', '1:1:deselect', '1:1:write:09']);
 });
+
+it('sends spans of memory off the loop, settling with what writeFrom() returns', function () {
+    $slave = offloadingSPI(testLoop())->device(1, 0);
+
+    expect($slave->via()->writeFrom([[0x1000, 4], [0x2000, 2]])->wait())->toBe(6)
+        ->and(FakeSPITransport::$log)->toBe(['1:0:writeFrom:4096+4,8192+2']);
+});
+
+it('queues a send from memory behind the jobs before it on the bus', function () {
+    $loop = testLoop();
+    $pool = new ManualPool($loop);
+    $driver = offloadingSPI($loop, $pool);
+
+    $a = $driver->device(1, 1)->via()->write([0x01]);
+    $b = $driver->device(1, 0)->via()->writeFrom([[0x1000, 4]]);
+
+    expect($pool->running)->toHaveCount(1);
+
+    $pool->finish();
+    $loop->until(fn (): bool => $a->settled() && count($pool->running) === 1);
+    $pool->finish();
+    $loop->until(fn (): bool => $b->settled());
+
+    expect(FakeSPITransport::$log)->toBe(['1:1:write:01', '1:0:writeFrom:4096+4']);
+});
+
+it('rejects an offloaded send from memory whose worker is in another process, by name', function () {
+    $loop = testLoop();
+    $pool = new ManualPool($loop);
+    $promise = offloadingSPI($loop, $pool)->device(1, 0)->via()->writeFrom([[0x1000, 4]]);
+
+    $pool->fail(new RemoteException(SPIException::class, SPIException::memoryInAnotherProcess(getmypid(), getmypid() + 1)->getMessage(), '#0 worker'));
+
+    expect(fn () => $promise->wait())->toThrow(SPIException::class, 'a pool that runs its workers as threads')
+        ->and(FakeSPITransport::$log)->toBe([]);
+});

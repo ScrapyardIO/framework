@@ -2,10 +2,11 @@
 
 namespace ScrapyardIO\Tests\Fixtures;
 
+use GeneralPurposeIO\Contracts\NutsAndBolts\WritesFromMemory;
 use GeneralPurposeIO\SPI\SPITransport;
 
-/** Logs every call as "<bus>:<chip select>:<event>"; reads answer zeros, a transfer echoes like MOSI tied to MISO. */
-final class FakeSPITransport extends SPITransport
+/** Logs every call as "<bus>:<chip select>:<event>"; reads answer zeros, a transfer echoes like MOSI tied to MISO, a send from memory logs its spans as address+length and reads nothing. */
+final class FakeSPITransport extends SPITransport implements WritesFromMemory
 {
     /** @var list<string> every event any fake slave saw, oldest first */
     public static array $log = [];
@@ -60,6 +61,14 @@ final class FakeSPITransport extends SPITransport
         $this->record('writeRead:'.bin2hex($bytes).":{$bytes_to_read}");
 
         return array_fill(0, $bytes_to_read, 0);
+    }
+
+    public function writeFrom(array $spans): int
+    {
+        $this->ensureOpen();
+        $this->record('writeFrom:'.implode(',', array_map(fn (array $span): string => "{$span[0]}+{$span[1]}", $spans)));
+
+        return array_sum(array_column($spans, 1));
     }
 
     public function speed(int $hz): static

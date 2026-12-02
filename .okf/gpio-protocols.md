@@ -4,7 +4,7 @@ title: GPIO protocols
 description: Protocol managers under gpio.protocols, the shared connection lifecycle, and what 0.11 ships (Digital, I2C, SPI, PWM, UART).
 tags: [gpio, protocols, i2c, digital, spi, pwm, uart]
 status: draft
-generated: { by: cursor-grok-4.6/cursor, at: "2026-09-25T05:15:00Z" }
+generated: { by: claude-opus-5-5/claude-code, at: "2026-12-01T22:24:12Z" }
 sources:
   - id: provider
     resource: src/GeneralPurposeIO/Core/Providers/ScrapyardIOServiceProvider.php
@@ -27,6 +27,15 @@ sources:
   - id: uart-transport
     resource: src/GeneralPurposeIO/UART/UARTTransport.php
     title: UARTTransport
+  - id: memory
+    resource: src/GeneralPurposeIO/Contracts/NutsAndBolts/WritesFromMemory.php
+    title: WritesFromMemory
+  - id: lead-memory
+    resource: src/GeneralPurposeIO/Contracts/I2C/WritesLeadFromMemory.php
+    title: WritesLeadFromMemory
+  - id: memory-job
+    resource: src/GeneralPurposeIO/NutsAndBolts/MemoryWrite.php
+    title: MemoryWrite
 ---
 
 # Role
@@ -49,7 +58,7 @@ Same for all five protocols, except UART, where one port is one connection.[^i2c
 - `bulkWrite`: each chunk = own message. Linux `I2C_RDWR`, 42 per transfer (kernel cap; `I2CRdwrIoctlMaxMsgs::MAX_MESSAGES_PER_TRANSFER`). MPSSE: repeated START per chunk, one STOP.
 - Linux: one `/dev/i2c-N` fd per bus shared by all slaves; plain `read`/`write` re-select the slave address each call.
 - FT232H: `MpsseI2CConnectionDriver` opens the context in I2C mode, shares it with the usb DigitalIO driver (GPIOH pins stay usable). I2C `disconnect()` closes digital pins, then the context. DigitalIO closes only contexts it opened (GPIO mode).
-- `via(?string $pool)` → promises for `write read writeRead bulkWrite run(BusJob)`; results = blocking results, rejections = blocking throws.
+- `via(?string $pool)` → promises for `write read writeRead bulkWrite writeFrom writeLeadFrom run(BusJob)`; results = blocking results, rejections = blocking throws. `writeFrom()`: see *Send from memory* below.
   - Linux: `BusGig` to a worker pool (thread when on, else process); worker keeps one driver per class, buses open.
   - MPSSE: job in a loop fiber; transactions recorded (`MPSSE::record`) and sent by `MpssePump`. Every USB exchange on the context takes a FIFO turn there. ACK check before a repeated START = segment boundary (`MPSSE::cut`), so the wire stops where blocking stops. Job fibers wait with `until()`, never `Promise::wait()`. Named pool refused.
   - `BusQueue` per key, one in flight: Linux per slave, MPSSE per bridge. Blocking call waits for the jobs queued before it, not for idle.
@@ -60,12 +69,29 @@ Same for all five protocols, except UART, where one port is one connection.[^i2c
 # SPI specifics
 
 - `read write transfer writeRead`; `select(Closure)` holds one slave's chip select for every call inside (bus is that slave's meanwhile; others throw on the same stack, wait from another fiber); `speed(int)` per slave. Mode, bit order, word size per connection. `clock()` is the slave's own Hz, or null while it runs at the connection's.
-- `via(?string $pool)` → promises for `write read transfer writeRead run(BusJob)`; results = blocking results, rejections = blocking throws. Hold chip select off-thread: `run()` a job that calls `select()`. Shared plumbing: `OffloadsBusJobs`, refusals on `GPIOLevelException` (`noEventLoop` / `noWorkerPools`).[^spi-driver]
+- `via(?string $pool)` → promises for `write read transfer writeRead writeFrom run(BusJob)`; results = blocking results, rejections = blocking throws. Hold chip select off-thread: `run()` a job that calls `select()`. Shared plumbing: `OffloadsBusJobs`, refusals on `GPIOLevelException` (`noEventLoop` / `noWorkerPools`).[^spi-driver]
   - One `BusQueue` per bus (a job may hold chip select). `SPIBusGig` carries `SPIBusSettings` plus the slave's clock so a worker opens the bus the way this process did and runs at that clock.
   - A `select()` outside the queue pauses it and waits for the running job. A blocking call waits for jobs queued on the bus before it, and for a `select()` running elsewhere — even on that same slave — instead of joining the selection.
   - `close()` refuses `via()` at once; a `via()` handle checks its slave every call. `disconnect()` drops that bus's queue, hold and settings (bus `1` never takes bus `11`). A bus registered without its factory cannot be offloaded (`busSettingsUnknown`).
   - Linux: `SPIBusGig` with bus settings + slave clock. Every transfer carries clock and word size (spidev keeps them per device for all fds). `SpidevBusLock` = `flock` on `/run/lock/scrapyard-spi<bus>.lock`, every call, whole `select()`, and `spi_open` (`during()`): another process's open can drop chip select between bufsiz messages.
   - MPSSE: jobs in loop fibers on `MpssePump` (over `MpsseLink`). `select()` = one turn, one recording, one segment per call, tail sent on throw. Lost exchange → chip select up again, clock resent.
+
+# Send from memory
+
+`Contracts\NutsAndBolts\WritesFromMemory::writeFrom(array $spans): int`: `[address, length]` spans in this process's memory, sent in order as one write to the slave, addresses trusted; `-1` when the bus refused the write. Its refusals are the protocol's own `GPIOLevelException` subclass.[^memory]
+
+`Contracts\I2C\WritesLeadFromMemory::writeLeadFrom(array|string $lead, array $spans): int`: an I2C bus that sends the lead, then the spans, as one write. One write is one message and one START, which is what a chip that takes lead bytes then data needs; two writes would be a different write on the wire. Lead plus spans must fit one message (8192 bytes, `ensureFits()`); a longer send is refused, never cut. Bytes written, lead included, or `-1`.[^lead-memory]
+
+On a `via()` handle (`OffloadedSPI`, `OffloadedI2C`) `writeFrom()`, and on `OffloadedI2C` also `writeLeadFrom()`, is a `MemoryWrite` job: the spans, the lead when there is one, and `getmypid()` of the process that made it, all scalars, through the same `BusQueue` as every other job on that bus. Where it runs it checks, before it touches the bus:
+
+1. Its own process id equals the one it carries. Otherwise `memoryInAnotherProcess()`: an address is only readable in the process that owns it, so the pool must run its workers as threads. Nothing went to the bus.
+2. The transport it is handed implements `WritesFromMemory` (no lead) or `WritesLeadFromMemory` (a lead). Otherwise `cannotWriteFromMemory()`, naming the transport class and the contract it lacks.
+
+Then it calls `writeFrom()` and the promise settles with what that returns or throws.[^memory-job]
+
+Why in the job, not before the queue: a pool's name does not say where its workers run. `via()` with no name takes the thread pool binding when it is bound, while io-pools' own automatic choice falls back to processes when threads do not run in this PHP; and `WorkerPool` has no call that says either. The job is the one place that knows whether it is in the memory's process, under every pool.
+
+A Linux SPI slave sends from memory (`microscrap/scrapyard-linux`'s `PosixSPITransport`). Part B adds sending from memory to the I2C transport and to the FTDI bridges, whose jobs run in loop fibers in this process; until then their transports answer step 2's refusal.
 
 # PWM specifics
 
@@ -94,3 +120,6 @@ Same for all five protocols, except UART, where one port is one connection.[^i2c
 [^spi-driver]: SPIConnectionDriver
 [^pwm-driver]: PWMConnectionDriver
 [^uart-transport]: UARTTransport
+[^memory]: WritesFromMemory
+[^memory-job]: MemoryWrite
+[^lead-memory]: WritesLeadFromMemory

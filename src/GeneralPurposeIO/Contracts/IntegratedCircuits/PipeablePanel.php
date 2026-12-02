@@ -2,13 +2,14 @@
 
 namespace GeneralPurposeIO\Contracts\IntegratedCircuits;
 
-use GeneralPurposeIO\Contracts\SPI\WritesFromMemory;
+use GeneralPurposeIO\Contracts\NutsAndBolts\WritesFromMemory;
 
 /**
  * A panel that can be fed straight from memory. openWindow() sets the window,
  * starts the memory write and leaves the panel taking data; the window's
- * bytes, packed per the chip's formatSpec(), then go out on pixelBus() row
- * by row. Surface's DirectEDisplay drives it.
+ * bytes, packed per the chip's formatSpec(), then go out on pixelBus() as
+ * spans of memory. A panel that frames those spans itself, whatever its
+ * connection, is a TransmitsFromMemory.
  */
 interface PipeablePanel extends WindowAddressable
 {

@@ -23,6 +23,15 @@ interface OffloadedSPI
     /** @return Promise<array|false> */
     public function writeRead(array|string $bytes_to_write, int $bytes_to_read): Promise;
 
+    /**
+     * Sends spans of this process's memory, as WritesFromMemory::writeFrom() does. The job checks where it runs:
+     * on a worker in another process it rejects without touching the bus, so the pool must run its workers as threads.
+     *
+     * @param  list<array{int, int}>  $spans  [address, length] each
+     * @return Promise<int>
+     */
+    public function writeFrom(array $spans): Promise;
+
     /** @return Promise<mixed> */
     public function run(BusJob $job): Promise;
 }

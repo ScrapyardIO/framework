@@ -6,12 +6,13 @@ namespace GeneralPurposeIO\Contracts\IntegratedCircuits;
  * A pixel panel Surface can draw for. transmit() writes packed bytes into
  * panel RAM; without WindowAddressable the origin and size are the whole
  * panel every time. Children: WindowAddressable (and its child
- * PipeablePanel), RefreshesOnCommand, Switchable.
+ * PipeablePanel), TransmitsFromMemory (the same rectangle from spans of
+ * memory), RefreshesOnCommand, Switchable.
  *
  * How the bytes are packed is Surface's vocabulary, not GPIO's, so this
- * interface does not name it: a panel driver implements
- * Surface\Contracts\Framebuffers\FormatSpecification alongside this, and
- * Surface asks for both. Keeping it out is what lets a PWM fan or an
+ * interface does not name it: a panel driver answers a
+ * Surface\NutsAndBolts\FormatSpec from its own formatSpec() alongside this,
+ * and Surface asks for both. Keeping it out is what lets a PWM fan or an
  * accelerometer install gpio/contracts without a graphics package.
  */
 interface DisplayPanel extends IntegratedCircuit

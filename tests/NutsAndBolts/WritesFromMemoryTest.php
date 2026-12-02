@@ -3,7 +3,7 @@
 use GeneralPurposeIO\Contracts\IntegratedCircuits\PipeablePanel;
 use GeneralPurposeIO\Contracts\IntegratedCircuits\WindowAddressable;
 use GeneralPurposeIO\Contracts\SPI\SPIException;
-use GeneralPurposeIO\Contracts\SPI\WritesFromMemory;
+use GeneralPurposeIO\Contracts\NutsAndBolts\WritesFromMemory;
 
 it('declares a bus that writes spans read at addresses', function () {
     $method = new ReflectionMethod(WritesFromMemory::class, 'writeFrom');

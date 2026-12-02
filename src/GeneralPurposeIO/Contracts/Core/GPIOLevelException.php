@@ -25,6 +25,18 @@ class GPIOLevelException extends RuntimeException
         return new static('via() offloads to a worker pool, and this driver has no way to find one: make it through its connection manager.');
     }
 
+    /** A send from memory reached a worker in another process: the addresses it carries mean nothing there. */
+    public static function memoryInAnotherProcess(int $owner, int $worker): static
+    {
+        return new static("An address is only readable in the process that owns it: these spans belong to process {$owner} and reached process {$worker}. Offload a send from memory to a pool that runs its workers as threads.");
+    }
+
+    /** The bus a send from memory reached has no way to send from memory. */
+    public static function cannotWriteFromMemory(string $transport, string $contract): static
+    {
+        return new static("[{$transport}] cannot send from memory: it does not implement {$contract}.");
+    }
+
     /** One FTDI interface runs one engine: a UART, or MPSSE for I2C, SPI and DigitalIO. */
     public static function ftdiEngineBusy(string $device, string $held, string $wanted): static
     {

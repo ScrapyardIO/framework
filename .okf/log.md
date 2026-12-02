@@ -1,5 +1,16 @@
 # scrapyard-io/framework Update Log
 
+## 2026-12-02
+
+* **Update**: [display-panels.md](/display-panels.md), README — `Contracts\IntegratedCircuits\TransmitsFromMemory extends DisplayPanel`: `transmitFrom(int $origin_x, int $origin_y, array $spans, ?int $frame_width = null, ?int $frame_height = null): void`, the bytes at `[address, length]` spans in this process, packed per the chip's format, valid until it returns; `CircuitException` when the chip's connection cannot send from memory. `transmit()` unchanged; `DisplayPanel`'s and `PipeablePanel`'s docblocks say where it stands. The no-Surface walk of `src/` the page describes was gone from the suite; it is back beside the contract's shape in `tests/IntegratedCircuits/TransmitsFromMemoryTest.php`. 280 passed on Homebrew PHP 8.4 NTS and ZTS.
+
+## 2026-12-01
+
+* **Update**: [gpio-protocols.md](/gpio-protocols.md) — `Contracts\I2C\WritesLeadFromMemory::writeLeadFrom(array|string $lead, array $spans): int`: an I2C bus that sends a lead, then spans of memory, as one write (one message, one START), refused past 8192 bytes, never cut. `OffloadedI2C::writeLeadFrom(): Promise<int>` rides `MemoryWrite` with a lead, under the same process check; `cannotWriteFromMemory()` now names the contract the transport lacks. No transport implements it yet in this package. Pinned by `tests/I2C/WritesLeadFromMemoryTest.php`, `tests/NutsAndBolts/MemoryWriteTest.php`, `tests/I2C/OffloadTest.php`; 278 passed on Homebrew PHP 8.4 NTS and ZTS.
+* **Update**: [gpio-protocols.md](/gpio-protocols.md) — *Send from memory*: `OffloadedSPI` and `OffloadedI2C` gain `writeFrom(array $spans): Promise<int>`, a `MemoryWrite` job (spans + the maker's process id) on the bus's queue. The job refuses before touching the bus in another process (`GPIOLevelException::memoryInAnotherProcess()`, the pool must run threads) and on a transport without `WritesFromMemory` (`cannotWriteFromMemory()`); why it checks there, not by pool name. Part B adds I2C and the FTDI bridges. Pinned by `tests/NutsAndBolts/MemoryWriteTest.php`, `tests/SPI/OffloadTest.php`, `tests/I2C/OffloadTest.php`; 272 passed on Homebrew PHP 8.4 NTS and ZTS.
+* **Revision**: [display-panels.md](/display-panels.md), README — `WritesFromMemory` moves from `Contracts\SPI` to `Contracts\NutsAndBolts`, beside `BusJob`: sending from memory is not SPI's alone. Same `writeFrom(array $spans): int`; its `@throws` names `GPIOLevelException`, each protocol throwing its own subclass. No alias is left in `Contracts\SPI`. `PipeablePanel::pixelBus()` follows; neither docblock names a user. Pinned by `tests/NutsAndBolts/WritesFromMemoryTest.php`.
+* **Correction**: [display-panels.md](/display-panels.md) and `DisplayPanel`'s docblock — a panel driver answers a `Surface\NutsAndBolts\FormatSpec` from its own `formatSpec()`; the `Surface\Contracts\Framebuffers\FormatSpecification` they named is gone. The rule stands: `gpio/contracts` names no Surface type.
+
 ## 2026-10-28
 
 * **Version**: 0.11.0, with the Venusian 0.11 ecosystem. Root and the eight component manifests: `version` 0.11.0, `dev-main` → `0.11.x-dev`, `venusian-voyager/*` and `gpio/*` `^0.11.0`, PHP `~8.4.27||^8.5.12` (the framework's patched floor), microscrap suggestions `^0.11.0`.

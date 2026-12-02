@@ -4,6 +4,8 @@ namespace GeneralPurposeIO\I2C;
 
 use GeneralPurposeIO\Contracts\I2C\OffloadedI2C;
 use GeneralPurposeIO\Contracts\NutsAndBolts\BusJob;
+use GeneralPurposeIO\Contracts\I2C\I2CException;
+use GeneralPurposeIO\NutsAndBolts\MemoryWrite;
 use GeneralPurposeIO\NutsAndBolts\TransportCall;
 use Voyager\Contracts\IOPools\Promise;
 
@@ -33,6 +35,16 @@ final class OffloadedI2CTransport implements OffloadedI2C
     public function bulkWrite(array|string $messages): Promise
     {
         return $this->run(new TransportCall('bulkWrite', [$messages]));
+    }
+
+    public function writeFrom(array $spans): Promise
+    {
+        return $this->run(MemoryWrite::here($spans, I2CException::class));
+    }
+
+    public function writeLeadFrom(array|string $lead, array $spans): Promise
+    {
+        return $this->run(MemoryWrite::here($spans, I2CException::class, is_array($lead) ? array2bytes($lead) : $lead));
     }
 
     public function run(BusJob $job): Promise
