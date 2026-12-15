@@ -1,7 +1,7 @@
 ---
 type: Concept
 title: Display panels
-description: DisplayPanel and its children — the contract a pixel panel exposes so Surface EmbeddedDisplays can draw for it. Base plus WindowAddressable (and PipeablePanel under it), TransmitsFromMemory, RefreshesOnCommand, Switchable; NutsAndBolts\WritesFromMemory for the bus.
+description: DisplayPanel and its children — the contract a pixel panel exposes so Surface EmbeddedDisplays can draw for it. Base plus WindowAddressable (and PipeablePanel under it), TransmitsFromMemory, StatesLayout, RefreshesOnCommand, Switchable; NutsAndBolts\WritesFromMemory for the bus.
 tags: [contracts, integrated-circuits, display, panel, surface]
 status: draft
 generated: { by: claude-opus-5-5/claude-code, at: "2026-12-02T02:53:45Z" }
@@ -27,6 +27,9 @@ sources:
   - id: from-memory
     resource: src/GeneralPurposeIO/Contracts/IntegratedCircuits/TransmitsFromMemory.php
     title: TransmitsFromMemory
+  - id: layout
+    resource: src/GeneralPurposeIO/Contracts/IntegratedCircuits/StatesLayout.php
+    title: StatesLayout and PanelLayout
   - id: tests
     resource: tests/IntegratedCircuits/TransmitsFromMemoryTest.php
     title: TransmitsFromMemory shape and the no-Surface walk
@@ -40,16 +43,15 @@ own: `width()`, `height()`,
 Null width or height = whole panel. The signature is the one SSD1306 and
 ST77xx already had; the contract caught up with the chips.[^panel][^tests]
 
-# Packing is Surface's word, and stays out of here
+# Packing is stated in this framework's own words
 
-A panel driver also answers a `Surface\NutsAndBolts\FormatSpec` from its
-own `formatSpec()`, and Surface asks for both. `DisplayPanel` briefly
-extended Surface's format interface; that
-put `use Surface\...` inside `gpio/contracts`, which every protocol split
-and both `scrapyard-*` adapters require — a PWM fan board would have pulled
-in a graphics package to say nothing about pixels. The direction is one way:
-Surface may require `gpio/contracts`, never the reverse. A test walks `src/`
-and fails on any `use Surface\` that reappears.
+`StatesLayout::layout(): PanelLayout` names how the bytes are packed:
+`RGB444_PACKED`, `RGB565_HIGH_BYTE_FIRST` and `RGB666_PADDED` (ST77xx),
+`MONO_PAGES` (SSD1306).[^layout] No graphics package is named. Whoever draws
+maps a layout to its own pixel formats, never the reverse: `gpio/contracts`
+is required by every protocol split, and a PWM fan board must not pull in a
+graphics package. A test walks `src/` and fails on any `use Surface\` that
+appears.[^tests]
 
 Children, each `extends DisplayPanel`:
 
@@ -57,7 +59,8 @@ Children, each `extends DisplayPanel`:
 |---|---|---|
 | `WindowAddressable` | nothing — a marker: `transmit()` honours origin and size | SSD1306, ST7735 / ST7789 / ST7796 |
 | `PipeablePanel` (extends `WindowAddressable`) | `openWindow(x, y, w, h)`: window + memory write started, data line high; `pixelBus(): ?WritesFromMemory` | ST7735 / ST7789 / ST7796 on spidev |
-| `TransmitsFromMemory` | `transmitFrom(int $origin_x, int $origin_y, array $spans, ?int $frame_width = null, ?int $frame_height = null): void`: `transmit()` with the bytes at `[address, length]` spans in this process, packed per the chip's format, valid until it returns; the chip frames them for its own connection; `CircuitException` when that connection cannot send from memory | SSD1306 (I2C, SPI) |
+| `TransmitsFromMemory` | `transmitFrom(int $origin_x, int $origin_y, array $spans, ?int $frame_width = null, ?int $frame_height = null): void`: `transmit()` with the bytes at `[address, length]` spans in this process, packed in the chip's layout, valid until it returns; the chip frames them for its own connection; `CircuitException` when that connection cannot send from memory | SSD1306 (I2C, SPI) |
+| `StatesLayout` | `layout(): PanelLayout`, the layout `transmit()` takes now | panels that can say it |
 | `RefreshesOnCommand` | `refresh(RefreshMode $mode = RefreshMode::FULL): void` | ePaper (SSD1608, JD79661, Spectra 6) — no package yet |
 | `Switchable` | `setDisplay(bool $on): void` | SSD1306, ST77xx |
 
@@ -93,4 +96,5 @@ not written: no panel on the bench needs it.
 [^refresh]: RefreshesOnCommand
 [^mode]: RefreshMode
 [^switch]: Switchable
+[^layout]: StatesLayout, PanelLayout
 [^tests]: contract shape tests

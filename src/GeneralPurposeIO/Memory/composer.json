@@ -1,0 +1,53 @@
+{
+    "name": "gpio/memory",
+    "description": "GeneralPurposeIO memory: the gpio.memory manager, and the driver and factory behind memory lent by address.",
+    "type": "library",
+    "keywords": [
+        "scrapyard-io",
+        "gpio",
+        "memory"
+    ],
+    "license": "MIT",
+    "homepage": "https://scrapyard-io.projectsaturnstudios.com/ecosystem/scrapyard-io/framework/0.9.x/overview",
+    "support": {
+        "docs": "https://scrapyard-io.projectsaturnstudios.com/ecosystem/scrapyard-io/framework/0.9.x/overview",
+        "source": "https://github.com/scrapyard-io/framework",
+        "issues": "https://github.com/scrapyard-io/framework/issues"
+    },
+    "authors": [
+        {
+            "name": "Angel Gonzalez",
+            "email": "angel@projectsaturnstudios.com"
+        }
+    ],
+    "require": {
+        "php": "~8.4.27||^8.5.12",
+        "gpio/contracts": "^0.11.5",
+        "venusian-voyager/collections": "^0.11.0",
+        "venusian-voyager/contracts": "^0.11.0",
+        "venusian-voyager/nuts-and-bolts": "^0.11.0"
+    },
+    "suggest": {
+        "microscrap/scrapyard-linux": "^0.11.5 - the fbdev, kms, shared and heap drivers"
+    },
+    "autoload": {
+        "psr-4": {
+            "GeneralPurposeIO\\Memory\\": ""
+        }
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "0.11.x-dev"
+        },
+        "venusian": {
+            "providers": [
+                "GeneralPurposeIO\\Memory\\MemoryServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

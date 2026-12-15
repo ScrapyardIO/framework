@@ -3,15 +3,13 @@
 namespace GeneralPurposeIO\I2C;
 
 use GeneralPurposeIO\Contracts\I2C\I2CException;
+use GeneralPurposeIO\Contracts\I2C\I2CMessageLimit;
 use GeneralPurposeIO\Contracts\I2C\I2CTransport as TransportContract;
 use GeneralPurposeIO\Contracts\NutsAndBolts\BusJob;
 use Voyager\Contracts\IOPools\Promise;
 
 abstract class I2CTransport implements TransportContract
 {
-    /** i2c-dev caps one message at 8192 bytes (a longer write() is cut short, a longer I2C_RDWR message refused). Every adapter holds the same cap. */
-    public const int MAX_MESSAGE = 8192;
-
     private bool $closed = false;
 
     /** close() is waiting for this slave's running job: no new offloads. */
@@ -112,7 +110,7 @@ abstract class I2CTransport implements TransportContract
      */
     protected function ensureFits(int $length): void
     {
-        if ($length > self::MAX_MESSAGE) {
+        if ($length > I2CMessageLimit::BYTES->value) {
             throw I2CException::messageTooLong($length);
         }
     }

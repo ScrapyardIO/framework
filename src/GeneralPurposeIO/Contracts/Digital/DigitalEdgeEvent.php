@@ -14,14 +14,15 @@ class DigitalEdgeEvent implements NamedSignal
      * @param string|int $device
      * @param int $pin
      * @param SignalEdge $edge
-     * @param int $timestamp - CLOCK_MONOTONIC ns: the kernel's stamp on Linux, the sample time on MPSSE
+     * @param int|float $timestamp - CLOCK_MONOTONIC ns: the kernel's stamp on Linux, the sample time on MPSSE; a float on a
+     *                              32-bit PHP, as hrtime(true) is, since an int there holds 2.1 seconds
      * @param int $seqno - Per pin: the kernel's line_seqno on Linux, the sample count on MPSSE. A gap is a dropped edge.
      */
     public function __construct(
         public readonly string|int $device,
         public readonly int $pin,
         public readonly SignalEdge $edge,
-        public readonly int $timestamp,
+        public readonly int|float $timestamp,
         public readonly int $seqno,
     ) {}
 
@@ -32,7 +33,9 @@ class DigitalEdgeEvent implements NamedSignal
 
     public function uuid(): string
     {
-        return "{$this->name()}.{$this->timestamp}.{$this->seqno}";
+        $timestamp = is_float($this->timestamp) ? sprintf('%.0f', $this->timestamp) : $this->timestamp;
+
+        return "{$this->name()}.{$timestamp}.{$this->seqno}";
     }
 
     public function toData(): array

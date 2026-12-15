@@ -1,5 +1,20 @@
 # scrapyard-io/framework Update Log
 
+## 2026-12-15
+* **Addition**: `Contracts\Digital\WakesOnEdges`, which `DigitalInputTransport` implements: `wakes()` hands the pin's wakes to something else on the loop, which reads its edges with `pollEdges()`; the pin mails nothing. `Contracts\Digital\DebouncesEdges`: `debounce($microseconds)`, for an adapter whose driver can do it. Suite 304 passed.
+
+## 2026-12-15
+
+* **Addition**: [memory.md](/memory.md), [packaging.md](/packaging.md) — `gpio/memory`, the ninth split: `MemoryManager` as `gpio.memory`, and `Contracts\Memory`. Config gains `gpio.memory.default`, `none`. Pinned by `tests/Memory/MemoryTest.php`.
+* **Addition**: [display-panels.md](/display-panels.md) — `StatesLayout::layout(): PanelLayout`, how a panel's bytes are packed, in this framework's own words. The docblocks and the page no longer name a Surface type. Pinned by `tests/IntegratedCircuits/StatesLayoutTest.php`.
+* **Update**: [gpio-protocols.md](/gpio-protocols.md) — `I2CException::tooManyMessages()` and `readScattered()`, what an I2C adapter refuses before sending. `TransactionOutcome::$failed_at` names the first segment of whatever was refused as a whole, an spidev message included. 297 passed.
+
+## 2026-12-14
+
+* **Update**: [gpio-protocols.md](/gpio-protocols.md), README — *Transactions*: `Transaction`, `TransactionSegment`, `SegmentKind`, `TransactionOutcome`, `Transacts` in `Contracts\NutsAndBolts`; `TransactionRunner`, `TransactionReplay`, `TransactionJob`, `I2CMessages`, `I2CMessage` in `NutsAndBolts`. No existing contract changed. Pinned by `tests/NutsAndBolts/TransactionTest.php`, `tests/SPI/TransactionTest.php`, `tests/I2C/TransactionTest.php`.
+* **Update**: `I2CTransport::MAX_MESSAGE` is the enum `Contracts\I2C\I2CMessageLimit`.
+* **Version**: root 0.11.5, sibling constraints `^0.11.5`. Not tagged.
+
 ## 2026-12-02
 
 * **Update**: [display-panels.md](/display-panels.md), README — `Contracts\IntegratedCircuits\TransmitsFromMemory extends DisplayPanel`: `transmitFrom(int $origin_x, int $origin_y, array $spans, ?int $frame_width = null, ?int $frame_height = null): void`, the bytes at `[address, length]` spans in this process, packed per the chip's format, valid until it returns; `CircuitException` when the chip's connection cannot send from memory. `transmit()` unchanged; `DisplayPanel`'s and `PipeablePanel`'s docblocks say where it stands. The no-Surface walk of `src/` the page describes was gone from the suite; it is back beside the contract's shape in `tests/IntegratedCircuits/TransmitsFromMemoryTest.php`. 280 passed on Homebrew PHP 8.4 NTS and ZTS.

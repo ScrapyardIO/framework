@@ -17,6 +17,9 @@ final class FakeI2CTransport extends I2CTransport implements WritesFromMemory, W
 
     public bool $released = false;
 
+    /** Bytes, in hex, whose write this slave does not acknowledge. */
+    public ?string $refuses = null;
+
     public function __construct(
         int $address,
         public readonly FakeI2CHandle $bus,
@@ -56,7 +59,7 @@ final class FakeI2CTransport extends I2CTransport implements WritesFromMemory, W
 
         $this->record($bytes);
 
-        return strlen($bytes);
+        return bin2hex($bytes) === $this->refuses ? -1 : strlen($bytes);
     }
 
     public function writeRead(array|string $bytes_to_write, int $bytes_to_read): array|false

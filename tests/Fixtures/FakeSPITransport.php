@@ -13,6 +13,9 @@ final class FakeSPITransport extends SPITransport implements WritesFromMemory
 
     public bool $released = false;
 
+    /** Bytes, in hex, whose write this bus refuses. */
+    public ?string $refuses = null;
+
     public function __construct(
         int $chip_select,
         public readonly FakeSPIHandle $bus,
@@ -40,7 +43,7 @@ final class FakeSPITransport extends SPITransport implements WritesFromMemory
         $this->ensureOpen();
         $this->record('write:'.bin2hex($bytes));
 
-        return strlen($bytes);
+        return bin2hex($bytes) === $this->refuses ? -1 : strlen($bytes);
     }
 
     public function transfer(array|string $data): array|false

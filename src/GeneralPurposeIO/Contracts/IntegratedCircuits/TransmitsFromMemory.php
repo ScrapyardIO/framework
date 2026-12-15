@@ -11,7 +11,7 @@ namespace GeneralPurposeIO\Contracts\IntegratedCircuits;
 interface TransmitsFromMemory extends DisplayPanel
 {
     /**
-     * The bytes at $spans, in order, packed per the chip's format, into the
+     * The bytes at $spans, in order, packed in the chip's layout, into the
      * rectangle at (origin_x, origin_y). Null width or height means the whole
      * panel. The memory must stay valid until this returns.
      *

@@ -7,6 +7,7 @@ use GeneralPurposeIO\Contracts\Core\EdgeSource;
 use GeneralPurposeIO\Contracts\Digital\DigitalEdgeEvent;
 use GeneralPurposeIO\Contracts\Digital\DigitalIOException;
 use GeneralPurposeIO\Contracts\Digital\SignalEdge;
+use GeneralPurposeIO\Contracts\Digital\WakesOnEdges;
 use GeneralPurposeIO\NutsAndBolts\CarrierTransport;
 use GeneralPurposeIO\Contracts\Digital\DigitalInTransport as TransportContract;
 use Voyager\Contracts\IOPools\Loop as LoopInterface;
@@ -17,7 +18,7 @@ use Voyager\Contracts\IOPools\LoopResources\Timer;
  * listen() and pollEdges() take from that queue; watch() also mails a copy of each edge.
  * The pin sits on the loop exactly while it is watched or a listen() waits on it.
  */
-abstract class DigitalInputTransport extends CarrierTransport implements TransportContract, EdgeSource
+abstract class DigitalInputTransport extends CarrierTransport implements TransportContract, EdgeSource, WakesOnEdges
 {
     /**
      * Unread edges kept per pin, oldest dropped past it. The Linux line request asks the kernel for the same depth.
@@ -93,6 +94,13 @@ abstract class DigitalInputTransport extends CarrierTransport implements Transpo
     public function name(): string
     {
         return "gpio.edge.{$this->device}.{$this->pin}";
+    }
+
+    public function wakes(): array
+    {
+        $this->ensureOpen();
+
+        return $this->watch->wakes();
     }
 
     public function pollEdges(bool $rising_events, bool $falling_events): array

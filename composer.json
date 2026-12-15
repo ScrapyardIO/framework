@@ -8,7 +8,7 @@
         "venusian"
     ],
     "license": "MIT",
-    "version": "0.11.0",
+    "version": "0.11.5",
     "homepage": "https://scrapyard-io.projectsaturnstudios.com/ecosystem/scrapyard-io/framework/0.11.x/overview",
     "support": {
         "issues": "https://github.com/scrapyard-io/framework/issues",
@@ -40,6 +40,7 @@
         "gpio/digital": "self.version",
         "gpio/i2c": "self.version",
         "gpio/integrated-circuits": "self.version",
+        "gpio/memory": "self.version",
         "gpio/nuts-and-bolts": "self.version",
         "gpio/pwm": "self.version",
         "gpio/spi": "self.version",

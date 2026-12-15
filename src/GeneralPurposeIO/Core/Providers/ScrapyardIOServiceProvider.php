@@ -5,6 +5,7 @@ namespace GeneralPurposeIO\Core\Providers;
 use GeneralPurposeIO\Core\Console\ExtensionInstallCommand;
 use GeneralPurposeIO\Core\Console\ModuleInstallCommand;
 use GeneralPurposeIO\I2C\I2CServiceProvider;
+use GeneralPurposeIO\Memory\MemoryServiceProvider;
 use GeneralPurposeIO\PWM\PWMServiceProvider;
 use GeneralPurposeIO\SPI\SPIServiceProvider;
 use GeneralPurposeIO\UART\UARTServiceProvider;
@@ -19,6 +20,7 @@ class ScrapyardIOServiceProvider extends AggregateServiceProvider
         I2CServiceProvider::class,
         SPIServiceProvider::class,
         PWMServiceProvider::class,
+        MemoryServiceProvider::class,
         UARTServiceProvider::class,
         IntegratedCircuitsServiceProvider::class,
     ];

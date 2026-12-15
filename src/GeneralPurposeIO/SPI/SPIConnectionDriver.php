@@ -181,6 +181,8 @@ abstract class SPIConnectionDriver
      */
     protected function dispatch(string|int $device, int $chip_select, BusJob $job, ?string $pool, Loop $loop, BusQueue $queue): Promise
     {
+        $this->ensurePoolable($job);
+
         $settings = $this->settings[(string) $device] ?? throw SPIException::busSettingsUnknown($device);
         $clock = ($this->transports["{$device}:{$chip_select}"] ?? null)?->clock();
 

@@ -37,6 +37,24 @@ class GPIOLevelException extends RuntimeException
         return new static("[{$transport}] cannot send from memory: it does not implement {$contract}.");
     }
 
+    /** The protocol, or this bus, has no way to perform a transaction's segment. */
+    public static function segmentUnsupported(string $segment, string $transport): static
+    {
+        return new static("[{$transport}] cannot perform a transaction's {$segment}().");
+    }
+
+    /** I2C messages this bus's own calls cannot join with a repeated START. */
+    public static function messagesUnsupported(string $transport): static
+    {
+        return new static("[{$transport}] can join one write and one read with a repeated START, the write's own bytes first and memory after them. Put a release() between other messages.");
+    }
+
+    /** A pin is requested by one holder, so a worker in another interpreter cannot set it. */
+    public static function linesOnWorkerPool(): static
+    {
+        return new static('A transaction that sets a pin cannot go to a worker pool: the pin is held here. Run it without via().');
+    }
+
     /** One FTDI interface runs one engine: a UART, or MPSSE for I2C, SPI and DigitalIO. */
     public static function ftdiEngineBusy(string $device, string $held, string $wanted): static
     {

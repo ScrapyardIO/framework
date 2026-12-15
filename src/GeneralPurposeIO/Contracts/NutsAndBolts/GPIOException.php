@@ -50,4 +50,24 @@ class GPIOException extends GPIOLevelException
     {
         return new static("A stream sends a chunk of at least 1 byte per tick; got [{$chunk}].");
     }
+
+    public static function emptySegment(SegmentKind $kind, int $length): static
+    {
+        return new static("A transaction's {$kind->value}() moves at least 1 byte; got [{$length}].");
+    }
+
+    public static function nullAddress(SegmentKind $kind): static
+    {
+        return new static("A transaction's {$kind->value}() was given address 0, which is no memory.");
+    }
+
+    public static function invalidWait(int $microseconds): static
+    {
+        return new static("A transaction waits at least 1 microsecond; got [{$microseconds}].");
+    }
+
+    public static function noTransactions(string $transport): static
+    {
+        return new static("[{$transport}] has no transactions: only SPI and I2C frame a conversation.");
+    }
 }

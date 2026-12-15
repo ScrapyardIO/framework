@@ -45,6 +45,7 @@ The service provider is discovered automatically. It binds one connection manage
 | `gpio.uart` | `GeneralPurposeIO\UART\UARTConnectionManager` |
 | `gpio.digital` | `GeneralPurposeIO\Digital\DigitalOConnectionManager` |
 | `gpio.pwm` | `GeneralPurposeIO\PWM\PWMConnectionManager` |
+| `gpio.memory` | `GeneralPurposeIO\Memory\MemoryManager` |
 | `circuit` | `GeneralPurposeIO\IntegratedCircuits\CircuitRegistry` |
 
 Each adapter registers its driver name on every manager it supports.
@@ -90,6 +91,7 @@ return [
         'digital-out' => ['default' => 'native'],
         'pwm' => ['default' => 'native'],
     ],
+    'memory' => ['default' => 'none'],   // an installed driver's name, such as 'kms'
 ];
 ```
 
@@ -185,7 +187,7 @@ $pressed = ! $button->read();
 $edge = $button->listen(500, rising_events: false, falling_events: true);   // DigitalEdgeEvent or null
 ```
 
-`input()` also takes `active_low`, which inverts the level the pin reports. `pollEdges()` returns the unread edges without waiting.
+`input()` also takes `active_low`, which inverts the level the pin reports. `pollEdges()` returns the unread edges without waiting. An input that implements `DebouncesEdges` takes `debounce($microseconds)`, so a button's press is one edge.
 
 On an FTDI board, an I2C or SPI connection already registers the device, so its GPIOL pins are available straight away:
 
@@ -205,6 +207,23 @@ $servo->setEnable(true);
 
 Only the `native` driver provides PWM.
 
+
+### Memory
+
+`gpio.memory` lends memory by address: a display's, or memory shared with another process or device. The drivers come from an adapter; `microscrap/scrapyard-linux` has `kms`, `fbdev`, `shared` and `heap`.
+
+```php
+$memory = app('gpio.memory')->driver('kms');
+$screen = $memory->connectTo('DSI-2')->register()->scanout('DSI-2');
+
+$screen->region()->address;             // rows of pixels, pitch() bytes apart, in fourcc()'s format
+$screen->present([[0, 0, 64, 64]]);     // shows what changed; no argument means all of it
+
+$memory->disconnect('DSI-2');           // the address is no longer valid
+```
+
+`region($device)` gives the address and length of any lent memory, for `writeFrom()` and `readInto()` on a bus.
+
 ## Transports
 
 Chip drivers depend on these contracts from `GeneralPurposeIO\Contracts`, not on any adapter. Every transport also has `close()`.
@@ -215,7 +234,7 @@ Chip drivers depend on these contracts from `GeneralPurposeIO\Contracts`, not on
 | `SPI\SPITransport` | `read($len)`, `write($data)`, `transfer($data)`, `writeRead($data, $len)`, `select($body)`, `speed($hz)`, `chipSelect()`, `via($target)` |
 | `UART\UARTTransport` | `read($len, $timeout_ms)`, `readUntil($delimiter, $timeout_ms)`, `write($data, $timeout_ms)`, `pollBytes($max)`, `flush()`, `dropped()`, `dtr($on)`, `rts($on)`, `path()`, `watch()`, `unwatch()` |
 | `Digital\DigitalOutTransport` | `low()`, `high()`, `read()`, `write($state)` |
-| `Digital\DigitalInTransport` | `read()`, `pollEdges($rising, $falling)`, `listen($timeout_ms, $rising, $falling)`, `watch($rising, $falling)`, `unwatch()` |
+| `Digital\DigitalInTransport` | `read()`, `pollEdges($rising, $falling)`, `listen($timeout_ms, $rising, $falling)`, `watch($rising, $falling)`, `unwatch()`; also `wakes()` on a `WakesOnEdges` and `debounce($microseconds)` on a `DebouncesEdges` |
 | `PWM\PWMTransport` | `get`/`set` for `Period`, `DutyCycle`, `Enable` and `Polarity`, `channel()`, `via($target)` |
 
 Writes take a byte array or a binary string, and reads return a byte array, or `false` when the bus refuses. Timeouts are in milliseconds: `-1` waits without limit and `0` never waits. A UART `read()` returns `[]` on timeout, and `write()` throws once its timeout passes with bytes unsent; the exception carries how many went out.
@@ -271,6 +290,28 @@ A chip driver ships its own multi-step work as a `Contracts\NutsAndBolts\BusJob`
 
 `via()` needs a bound loop and a worker pool that is on (`io-pools.pool_workers.threads` or `.process`); without them it throws an exception that says which is missing.
 
+## Transactions
+
+A `Transaction` is one conversation with a chip: what to send, what to read, which pin to move and where to pause. `TransactionRunner` runs it on whichever SPI or I2C bus the chip was given.
+
+```php
+use GeneralPurposeIO\Contracts\NutsAndBolts\Transaction;
+use GeneralPurposeIO\NutsAndBolts\TransactionRunner;
+
+$outcome = TransactionRunner::run($panel, (new Transaction)
+    ->line($dc, false)->write("\x2C")
+    ->line($dc, true)->writeFrom($address, $length));
+
+$outcome->completed;   // false when the bus refused a segment, with its position in failed_at
+```
+
+- **SPI** holds chip select from the first segment to the last. `release()` lifts it once in between.
+- **I2C** sends consecutive writes as one message and starts a read after a write with a repeated START. `release()`, `wait()` and `line()` end the message.
+- **Bytes** from `read()` and `exchange()` come back as strings in `$outcome->reads`. `writeFrom()`, `readInto()` and `exchangeInto()` name memory by address, and nothing passes through PHP.
+- **Offloading** takes a `TransactionJob`: `$slave->via()->run(TransactionJob::here($transaction))`. One that sets a pin cannot go to a worker pool.
+
+A bus that does not run transactions itself has them replayed through its ordinary calls. Those have no `readInto()` or `exchangeInto()`, so such a transaction is refused before anything is sent.
+
 ## Writing chip drivers
 
 `dept-of-scrapyard-robotics/*` packages build on these pieces:
@@ -281,11 +322,12 @@ A chip driver ships its own multi-step work as a `Contracts\NutsAndBolts\BusJob`
 | `IntegratedCircuits\Bootable` | a chip with `boot()` / `hasBooted()`: implement `_boot()`; boots in the constructor when `$boot_now` is true |
 | `IntegratedCircuits\DataRegister` | readonly register breakout: `toBits()`, `toByte()`, `fromByte()`, `none()` |
 | `Contracts\IntegratedCircuits\Sensor`, `Actuator`, `DisplayPanel` | what kind of chip it is |
-| `Contracts\IntegratedCircuits\Switchable`, `WindowAddressable`, `PipeablePanel`, `TransmitsFromMemory`, `RefreshesOnCommand` | what a display panel can do; a `PipeablePanel` is fed straight from memory over a `Contracts\NutsAndBolts\WritesFromMemory` bus, and a `TransmitsFromMemory` panel takes spans of memory and frames them for its own connection |
+| `Contracts\IntegratedCircuits\Switchable`, `WindowAddressable`, `PipeablePanel`, `TransmitsFromMemory`, `StatesLayout`, `RefreshesOnCommand` | what a display panel can do, and with `StatesLayout` how its pixels are packed (`PanelLayout`); a `PipeablePanel` is fed straight from memory over a `Contracts\NutsAndBolts\WritesFromMemory` bus, and a `TransmitsFromMemory` panel takes spans of memory and frames them for its own connection |
 | `Contracts\IntegratedCircuits\ReadWriter` | `read($register, $length)` / `write($register, $data)` for a chip transport |
 | `Contracts\IntegratedCircuits\DataCommander` | `data($bytes)` / `command($register, $data)` for a chip with a data/command line |
 | `Contracts\NutsAndBolts\Splices16Bits` | split 16-bit registers into bytes, and decode signed little-endian values |
 | `Contracts\NutsAndBolts\BusJob` | multi-step bus work that `via()->run()` can offload |
+| `Contracts\NutsAndBolts\Transaction` | one conversation with a chip, run on any SPI or I2C bus by `NutsAndBolts\TransactionRunner` |
 | `Contracts\NutsAndBolts\WritesFromMemory`, `Contracts\I2C\WritesLeadFromMemory` | a bus that sends spans of this process's memory with no copy into PHP; on I2C, a lead and then the spans as one write |
 | `Contracts\IntegratedCircuits\CircuitException` | base for a chip's exceptions |
 
@@ -339,6 +381,7 @@ The framework is also published as components, for drivers that should depend on
 | `gpio/i2c` | the `gpio.i2c` manager and its connection classes |
 | `gpio/spi` | the `gpio.spi` manager and its connection classes |
 | `gpio/uart` | the `gpio.uart` manager and its connection classes |
+| `gpio/memory` | the `gpio.memory` manager, and memory lent by address |
 | `gpio/pwm` | the `gpio.pwm` manager and its connection classes |
 | `gpio/integrated-circuits` | `IntegratedCircuit`, `Bootable`, `DataRegister` and the `circuit` catalog |
 | `gpio/nuts-and-bolts` | the byte helpers |

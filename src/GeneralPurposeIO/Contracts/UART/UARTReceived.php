@@ -11,13 +11,14 @@ use Voyager\Contracts\Signals\NamedSignal;
 class UARTReceived implements NamedSignal
 {
     /**
-     * @param int $timestamp CLOCK_MONOTONIC ns when the bytes were collected
+     * @param int|float $timestamp CLOCK_MONOTONIC ns when the bytes were collected; a float on a 32-bit PHP, as hrtime(true)
+     *                             is, since an int there holds 2.1 seconds
      * @param int $seqno per port, from 1: a gap is a lost chunk
      */
     public function __construct(
         public readonly string $device,
         public readonly string $bytes,
-        public readonly int $timestamp,
+        public readonly int|float $timestamp,
         public readonly int $seqno,
     ) {}
 
@@ -28,7 +29,9 @@ class UARTReceived implements NamedSignal
 
     public function uuid(): string
     {
-        return "{$this->name()}.{$this->timestamp}.{$this->seqno}";
+        $timestamp = is_float($this->timestamp) ? sprintf('%.0f', $this->timestamp) : $this->timestamp;
+
+        return "{$this->name()}.{$timestamp}.{$this->seqno}";
     }
 
     public function toData(): array

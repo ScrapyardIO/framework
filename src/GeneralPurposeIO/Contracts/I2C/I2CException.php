@@ -55,4 +55,14 @@ class I2CException extends GPIOException
     {
         return new static("MPSSE I2C transfers run on the device's own USB pump; they cannot go to the [{$pool}] worker pool.");
     }
+
+    public static function tooManyMessages(int $count, int $most): static
+    {
+        return new static("{$count} I2C messages joined by repeated STARTs are more than the {$most} this bus takes. Put a release() between them.");
+    }
+
+    public static function readScattered(): static
+    {
+        return new static('One I2C message is received into one buffer: it cannot go partly to PHP and partly to memory, or to two places in memory. Put a release() between those reads.');
+    }
 }

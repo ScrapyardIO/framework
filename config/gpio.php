@@ -21,4 +21,8 @@ return [
             'default' => 'none',
         ],
     ],
+
+    'memory' => [
+        'default' => 'none',
+    ],
 ];

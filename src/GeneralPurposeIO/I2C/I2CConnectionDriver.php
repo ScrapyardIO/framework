@@ -94,6 +94,8 @@ abstract class I2CConnectionDriver
      */
     protected function dispatch(string|int $device, int $address, BusJob $job, ?string $pool, Loop $loop, BusQueue $queue): Promise
     {
+        $this->ensurePoolable($job);
+
         return $this->runGig(new BusGig(static::class, $device, $address, $job), $pool);
     }
 

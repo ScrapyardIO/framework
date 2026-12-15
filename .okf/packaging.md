@@ -1,7 +1,7 @@
 ---
 type: Concept
 title: Packaging
-description: Eight gpio/* splits, Core unsplit, manifest rules as they stand in the eight component composer.json files, dependency direction.
+description: Nine gpio/* splits, Core unsplit, manifest rules as they stand in the nine component composer.json files, dependency direction.
 tags: [packaging, composer, splits, dependency-direction]
 status: draft
 generated: { by: claude-opus-5/claude-code, at: "2026-09-18T21:40:00Z" }
@@ -39,9 +39,9 @@ sources:
     title: gpio/pwm composer.json
 ---
 
-# Eight splits, one unsplit Core
+# Nine splits, one unsplit Core
 
-`src/GeneralPurposeIO/{Contracts,Digital,I2C,IntegratedCircuits,NutsAndBolts,PWM,SPI,UART}` — each own `composer.json`, `.gitattributes`, `LICENSE`, each in root `replace` as `gpio/<name>`. `Core`: none of that. No split, ships only inside the `scrapyard-io/framework` umbrella. Holds `Core\Providers\ScrapyardIOServiceProvider` and the `scrapyard:ext` / `scrapyard:modules` dev commands with their flows ([dev-commands.md](/dev-commands.md)).
+`src/GeneralPurposeIO/{Contracts,Digital,I2C,IntegratedCircuits,Memory,NutsAndBolts,PWM,SPI,UART}` — each own `composer.json`, `.gitattributes`, `LICENSE`, each in root `replace` as `gpio/<name>`. `Core`: none of that. No split, ships only inside the `scrapyard-io/framework` umbrella. Holds `Core\Providers\ScrapyardIOServiceProvider` and the `scrapyard:ext` / `scrapyard:modules` dev commands with their flows ([dev-commands.md](/dev-commands.md)).
 
 # Rule: requires follow imports
 
@@ -70,10 +70,11 @@ A third adapter, `microscrap/scrapyard-rpc` (its directory already exists beside
 | `gpio/spi` | `GeneralPurposeIO\SPI\SPIServiceProvider` | `gpio.spi` |
 | `gpio/uart` | `GeneralPurposeIO\UART\UARTServiceProvider` | `gpio.uart` |
 | `gpio/pwm` | `GeneralPurposeIO\PWM\PWMServiceProvider` | `gpio.pwm` |
+| `gpio/memory` | `GeneralPurposeIO\Memory\MemoryServiceProvider` | `gpio.memory` |
 | `gpio/integrated-circuits` | `GeneralPurposeIO\IntegratedCircuits\IntegratedCircuitsServiceProvider` | `circuit` |
 | `gpio/contracts`, `gpio/nuts-and-bolts` | none | — |
 
-Aggregate `Core\Providers\ScrapyardIOServiceProvider` (root manifest only) merges `config/gpio.php`, publishes it as `gpio-config`, and lists the five protocol providers plus the integrated-circuits one, and binds + registers the two dev commands.
+Aggregate `Core\Providers\ScrapyardIOServiceProvider` (root manifest only) merges `config/gpio.php`, publishes it as `gpio-config`, and lists the five protocol providers, the memory one and the integrated-circuits one, and binds + registers the two dev commands.
 
 # Requires as they stand, per package
 
@@ -87,10 +88,11 @@ Aggregate `Core\Providers\ScrapyardIOServiceProvider` (root manifest only) merge
 | `gpio/i2c` | `gpio/{contracts,nuts-and-bolts}`, `venusian-voyager/{collections,contracts,nuts-and-bolts}` | `microscrap/scrapyard-linux`, `microscrap/scrapyard-usb` |
 | `gpio/spi` | `gpio/{contracts,nuts-and-bolts}`, `venusian-voyager/{collections,contracts,nuts-and-bolts}` | `microscrap/scrapyard-linux`, `microscrap/scrapyard-usb` |
 | `gpio/pwm` | `gpio/{contracts,nuts-and-bolts}`, `venusian-voyager/{collections,contracts,nuts-and-bolts}` | `microscrap/scrapyard-linux` |
+| `gpio/memory` | `gpio/contracts`, `venusian-voyager/collections`, `venusian-voyager/contracts`, `venusian-voyager/nuts-and-bolts` | `microscrap/scrapyard-linux` |
 
 No protocol requires another protocol. The adapters require every `gpio/*` protocol they drive and so sit above all of them.
 
-Root umbrella `composer.json`: `require` = `venusian-voyager/{io-pools,contracts,collections,nuts-and-bolts,console,process,workflows} ^0.11.0`, `laravel/prompts ^0.3.0`, `symfony/{filesystem,process} ^8.0.0`, `composer-runtime-api ^2.2` (the last group for Core's dev commands; no split carries them), `replace` = the eight `gpio/*` at `self.version`, `require-dev` = `pestphp/pest ^4`, `mockery/mockery ^1.6` (`Prompt::fake()`), `venusian-voyager/{config,vessel}`, `suggest` = the `microscrap/*` bindings. No hardware package in `require-dev`: the suite runs on fakes, so it installs from Packagist on any machine.
+Root umbrella `composer.json`: `require` = `venusian-voyager/{io-pools,contracts,collections,nuts-and-bolts,console,process,workflows} ^0.11.0`, `laravel/prompts ^0.3.0`, `symfony/{filesystem,process} ^8.0.0`, `composer-runtime-api ^2.2` (the last group for Core's dev commands; no split carries them), `replace` = the nine `gpio/*` at `self.version`, `require-dev` = `pestphp/pest ^4`, `mockery/mockery ^1.6` (`Prompt::fake()`), `venusian-voyager/{config,vessel}`, `suggest` = the `microscrap/*` bindings. No hardware package in `require-dev`: the suite runs on fakes, so it installs from Packagist on any machine.
 
 # Dependency direction
 

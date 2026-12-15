@@ -36,6 +36,15 @@ sources:
   - id: memory-job
     resource: src/GeneralPurposeIO/NutsAndBolts/MemoryWrite.php
     title: MemoryWrite
+  - id: transaction
+    resource: src/GeneralPurposeIO/Contracts/NutsAndBolts/Transaction.php
+    title: Transaction
+  - id: replay
+    resource: src/GeneralPurposeIO/NutsAndBolts/TransactionReplay.php
+    title: TransactionReplay
+  - id: i2c-messages
+    resource: src/GeneralPurposeIO/NutsAndBolts/I2CMessages.php
+    title: I2CMessages
 ---
 
 # Role
@@ -75,6 +84,21 @@ Same for all five protocols, except UART, where one port is one connection.[^i2c
   - `close()` refuses `via()` at once; a `via()` handle checks its slave every call. `disconnect()` drops that bus's queue, hold and settings (bus `1` never takes bus `11`). A bus registered without its factory cannot be offloaded (`busSettingsUnknown`).
   - Linux: `SPIBusGig` with bus settings + slave clock. Every transfer carries clock and word size (spidev keeps them per device for all fds). `SpidevBusLock` = `flock` on `/run/lock/scrapyard-spi<bus>.lock`, every call, whole `select()`, and `spi_open` (`during()`): another process's open can drop chip select between bufsiz messages.
   - MPSSE: jobs in loop fibers on `MpssePump` (over `MpsseLink`). `select()` = one turn, one recording, one segment per call, tail sent on throw. Lost exchange → chip select up again, clock resent.
+
+# Transactions
+
+`Contracts\NutsAndBolts\Transaction`: one conversation with a chip as a list of segments, built by chaining: `write writeFrom read readInto exchange exchangeInto line wait release`. Strings, integers and lines; no bus. An empty segment, address 0 and a wait under 1 µs are refused when added.[^transaction]
+
+`NutsAndBolts\TransactionRunner::run($bus, $transaction): TransactionOutcome` is the one call a chip package makes. A bus that implements `Transacts` gets the whole transaction; any other goes through `TransactionReplay`, the bus's own blocking calls.[^replay] The runner is not a method of `Transaction`: `gpio/nuts-and-bolts` requires `gpio/contracts`, never the reverse.
+
+- `TransactionOutcome`: `completed`, `failed_at` (segment position, -1 for none), `reads` (one string per `read()` / `exchange()`). A refused write or a NACK is an outcome. What a bus cannot perform throws the protocol's exception before anything is sent.
+- SPI: chip select held first to last, across lines and waits; `release()` lifts it once.
+- I2C: `I2CMessages::of()` cuts messages, for the replay and for every adapter. Consecutive writes = one message, consecutive reads = one message cut back into `reads`, a direction change = repeated START. `wait()`, `line()` and `release()` end the group with a STOP. 8192 bytes a message, refused past it. `failed_at` is the group's first segment.[^i2c-messages]
+- Replay limits: no `readInto()` / `exchangeInto()`; on I2C one write and one read per group, memory only in a write on its own, after PHP's bytes.
+- `via()->run(TransactionJob::here($transaction))` offloads. Addresses: the owner process is checked where it runs, as `MemoryWrite` does. A `line()` is refused on a worker pool (`linesOnWorkerPool()`, in the base drivers' `dispatch()`): the pin is held in this interpreter.
+- UART has none: a stream has no framing.
+
+`microscrap/scrapyard-linux` 0.11.5 implements `Transacts` on SPI and I2C. It refuses more than 42 joined I2C messages (`I2CException::tooManyMessages()`) and one read message that goes to more than one place (`readScattered()`).
 
 # Send from memory
 
@@ -123,3 +147,6 @@ A Linux SPI slave sends from memory (`microscrap/scrapyard-linux`'s `PosixSPITra
 [^memory]: WritesFromMemory
 [^memory-job]: MemoryWrite
 [^lead-memory]: WritesLeadFromMemory
+[^transaction]: `src/GeneralPurposeIO/Contracts/NutsAndBolts/Transaction.php`
+[^replay]: `src/GeneralPurposeIO/NutsAndBolts/TransactionReplay.php`
+[^i2c-messages]: `src/GeneralPurposeIO/NutsAndBolts/I2CMessages.php`

@@ -395,14 +395,14 @@ abstract class UARTTransport implements TransportContract
         return is_null($this->loop_resolver) ? null : ($this->loop_resolver)();
     }
 
-    /** hrtime() once $timeout_ms has passed; null for no limit. */
-    private static function deadline(int $timeout_ms): ?int
+    /** hrtime(true) once $timeout_ms has passed, a float on a 32-bit PHP; null for no limit. */
+    private static function deadline(int $timeout_ms): int|float|null
     {
         return $timeout_ms < 0 ? null : hrtime(true) + $timeout_ms * 1_000_000;
     }
 
     /** Milliseconds left before $deadline, rounded up so a wait never becomes a poll (-1: no limit, 0: passed). */
-    private static function remaining(?int $deadline): int
+    private static function remaining(int|float|null $deadline): int
     {
         return is_null($deadline) ? -1 : (int) ceil(max(0, $deadline - hrtime(true)) / 1_000_000);
     }

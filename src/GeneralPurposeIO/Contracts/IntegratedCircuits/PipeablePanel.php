@@ -7,7 +7,7 @@ use GeneralPurposeIO\Contracts\NutsAndBolts\WritesFromMemory;
 /**
  * A panel that can be fed straight from memory. openWindow() sets the window,
  * starts the memory write and leaves the panel taking data; the window's
- * bytes, packed per the chip's formatSpec(), then go out on pixelBus() as
+ * bytes, packed in the chip's layout, then go out on pixelBus() as
  * spans of memory. A panel that frames those spans itself, whatever its
  * connection, is a TransmitsFromMemory.
  */

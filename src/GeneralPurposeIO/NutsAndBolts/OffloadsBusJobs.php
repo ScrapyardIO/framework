@@ -106,6 +106,14 @@ trait OffloadsBusJobs
         return is_null($loop) ? null : $this->queues[$key] = new BusQueue($loop);
     }
 
+    /** A worker pool takes any job but a transaction that sets a pin: the pin is held in this interpreter. */
+    protected function ensurePoolable(BusJob $job): void
+    {
+        if ($job instanceof TransactionJob && $job->transaction->movesLines()) {
+            throw ($this->protocolException())::linesOnWorkerPool();
+        }
+    }
+
     /** Sends $gig to the named worker pool, or to the default one. A worker's exception comes back as the one it was. */
     protected function runGig(ShouldPool $gig, ?string $pool): Promise
     {

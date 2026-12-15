@@ -22,8 +22,8 @@
     ],
     "require": {
         "php": "~8.4.27||^8.5.12",
-        "gpio/contracts": "^0.11.0",
-        "gpio/nuts-and-bolts": "^0.11.0",
+        "gpio/contracts": "^0.11.5",
+        "gpio/nuts-and-bolts": "^0.11.5",
         "venusian-voyager/collections": "^0.11.0",
         "venusian-voyager/contracts": "^0.11.0",
         "venusian-voyager/nuts-and-bolts": "^0.11.0"
