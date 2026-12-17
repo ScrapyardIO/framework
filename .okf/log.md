@@ -1,6 +1,9 @@
 # scrapyard-io/framework Update Log
 
 ## 2026-12-15
+* **Addition**: `Contracts\UART\WakesOnBytes`, which `UARTTransport` implements: `wakes()` hands the port's wakes to something else on the loop, which takes its bytes with `pollBytes()`; the port mails nothing. A sampled port has none. Pinned by `tests/UART/WakesTest.php`.
+
+## 2026-12-15
 * **Addition**: `Contracts\Digital\WakesOnEdges`, which `DigitalInputTransport` implements: `wakes()` hands the pin's wakes to something else on the loop, which reads its edges with `pollEdges()`; the pin mails nothing. `Contracts\Digital\DebouncesEdges`: `debounce($microseconds)`, for an adapter whose driver can do it. Suite 304 passed.
 
 ## 2026-12-15

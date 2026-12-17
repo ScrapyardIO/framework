@@ -232,7 +232,7 @@ Chip drivers depend on these contracts from `GeneralPurposeIO\Contracts`, not on
 |---|---|
 | `I2C\I2CTransport` | `probe()`, `read($len)`, `write($data)`, `writeRead($data, $len)`, `bulkWrite($messages)`, `via($target)` |
 | `SPI\SPITransport` | `read($len)`, `write($data)`, `transfer($data)`, `writeRead($data, $len)`, `select($body)`, `speed($hz)`, `chipSelect()`, `via($target)` |
-| `UART\UARTTransport` | `read($len, $timeout_ms)`, `readUntil($delimiter, $timeout_ms)`, `write($data, $timeout_ms)`, `pollBytes($max)`, `flush()`, `dropped()`, `dtr($on)`, `rts($on)`, `path()`, `watch()`, `unwatch()` |
+| `UART\UARTTransport` | `read($len, $timeout_ms)`, `readUntil($delimiter, $timeout_ms)`, `write($data, $timeout_ms)`, `pollBytes($max)`, `flush()`, `dropped()`, `dtr($on)`, `rts($on)`, `path()`, `watch()`, `unwatch()`; also `wakes()` on a `WakesOnBytes` |
 | `Digital\DigitalOutTransport` | `low()`, `high()`, `read()`, `write($state)` |
 | `Digital\DigitalInTransport` | `read()`, `pollEdges($rising, $falling)`, `listen($timeout_ms, $rising, $falling)`, `watch($rising, $falling)`, `unwatch()`; also `wakes()` on a `WakesOnEdges` and `debounce($microseconds)` on a `DebouncesEdges` |
 | `PWM\PWMTransport` | `get`/`set` for `Period`, `DutyCycle`, `Enable` and `Polarity`, `channel()`, `via($target)` |

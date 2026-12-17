@@ -6,6 +6,7 @@ use Closure;
 use GeneralPurposeIO\Contracts\UART\UARTException;
 use GeneralPurposeIO\Contracts\UART\UARTReceived;
 use GeneralPurposeIO\Contracts\UART\UARTTransport as TransportContract;
+use GeneralPurposeIO\Contracts\UART\WakesOnBytes;
 use Voyager\Contracts\IOPools\Loop;
 use Voyager\Contracts\IOPools\LoopResources\Timer;
 
@@ -15,7 +16,7 @@ use Voyager\Contracts\IOPools\LoopResources\Timer;
  * bound it sleeps in the adapter; with one, a fiber suspends and the main stack keeps the loop turning. The port sits
  * on the loop exactly while it is watched or a call waits on it.
  */
-abstract class UARTTransport implements TransportContract
+abstract class UARTTransport implements TransportContract, WakesOnBytes
 {
     /** Unread bytes kept per port; past it the oldest go, counted by dropped(). */
     public const int BUFFER_BYTES = 65_536;
@@ -98,6 +99,13 @@ abstract class UARTTransport implements TransportContract
     public function name(): string
     {
         return "gpio.uart.{$this->device}";
+    }
+
+    public function wakes(): array
+    {
+        $this->ensureOpen();
+
+        return $this->watch->wakes();
     }
 
     /** Wire-internal: the connection driver hands every port the closure that finds the event loop. */

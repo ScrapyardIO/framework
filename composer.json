@@ -52,13 +52,6 @@
         "venusian-voyager/config": "^0.11.0",
         "venusian-voyager/vessel": "^0.11.0"
     },
-    "suggest": {
-        "microscrap/gpio": "^0.11.0 - POSIX digital IO (libgpiod v2 over ext-posi)",
-        "microscrap/i2c": "^0.11.0 - POSIX I2C",
-        "microscrap/spi": "^0.11.0 - POSIX SPI",
-        "microscrap/uart": "^0.11.0 - POSIX UART",
-        "microscrap/mpsse": "^0.11.0 - MPSSE USB drivers"
-    },
     "autoload": {
         "psr-4": {
             "GeneralPurposeIO\\": "src/GeneralPurposeIO/"
