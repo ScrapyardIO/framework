@@ -2,6 +2,7 @@
 
 [![Tests](https://github.com/ScrapyardIO/framework/actions/workflows/tests.yml/badge.svg)](https://github.com/ScrapyardIO/framework/actions/workflows/tests.yml)
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/scrapyard-io/framework.svg)](https://packagist.org/packages/scrapyard-io/framework)
+[![Total Downloads](https://img.shields.io/packagist/dt/scrapyard-io/framework.svg)](https://packagist.org/packages/scrapyard-io/framework)
 [![License](https://img.shields.io/packagist/l/scrapyard-io/framework.svg)](LICENSE)
 [![Docs](https://img.shields.io/badge/docs-ScrapyardIO-0ea5e9?logo=readthedocs&logoColor=white)](https://scrapyard-io.projectsaturnstudios.com/ecosystem/scrapyard-io/framework/0.8.x/overview)
 
