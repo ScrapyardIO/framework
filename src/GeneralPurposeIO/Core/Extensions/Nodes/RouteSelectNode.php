@@ -106,7 +106,7 @@ class RouteSelectNode extends Node
 
         return match (InstallRoute::from($execRes['route'])) {
             InstallRoute::INSTALLER => 'run-installers',
-            InstallRoute::PIE => 'find-php-config',
+            InstallRoute::PIE => 'find-pie',
             InstallRoute::PACKAGES => 'install-packages',
         };
     }

@@ -15,13 +15,12 @@ use Voyager\Workflows\SharedBag;
 
 const SY_PHP = '/opt/php/bin/php';
 const SY_PIE = '/usr/local/bin/pie';
-const SY_PHP_CONFIG = '/opt/php/bin/php-config';
 const SY_GIT = '/usr/bin/git';
 const SY_BREW = '/opt/homebrew/bin/brew';
 const SY_APT = '/usr/bin/apt-get';
 const SY_SERIES = 'echo PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION, PHP_ZTS ? "-zts" : "";';
 
-/** A machine with PIE on PATH, a php-config beside the binary that builds for it, and PHP 8.4. */
+/** A machine with PIE on PATH, and PHP 8.4. */
 function extHost(array $args = []): DescribedHost
 {
     $rules = [
@@ -29,8 +28,6 @@ function extHost(array $args = []): DescribedHost
         ['PHP_MAJOR_VERSION', 0, '8.4'],
         ["echo phpversion('", 0, '0.12.0'],
         ['--version', 0, '🥧 PHP Installer for Extensions (PIE) 1.5.1'],
-        [SY_PHP_CONFIG.' --php-binary', 0, SY_PHP],
-        ['--php-binary', 127, ''],
     ];
 
     return new DescribedHost(...[...['executables' => ['pie' => SY_PIE]], ...$args, 'rules' => $rules]);
@@ -115,11 +112,10 @@ it('installs both extensions through PIE run by this PHP, each checked', functio
 
     expect($host->commands)->toBe([
         [SY_PHP, '-r', SY_SERIES],
-        [SY_PHP_CONFIG, '--php-binary'],
         [SY_PHP, SY_PIE, '--version'],
-        [SY_PHP, SY_PIE, 'install', 'php-io-extensions/posi:^0.12', '--with-php-config='.SY_PHP_CONFIG],
+        [SY_PHP, SY_PIE, 'install', 'php-io-extensions/posi:^0.12'],
         [SY_PHP, '-r', "echo phpversion('posi');"],
-        [SY_PHP, SY_PIE, 'install', 'php-io-extensions/ftdi:^0.12', '--with-php-config='.SY_PHP_CONFIG],
+        [SY_PHP, SY_PIE, 'install', 'php-io-extensions/ftdi:^0.12'],
         [SY_PHP, '-r', "echo phpversion('ftdi');"],
     ])
         ->and($shared->extension_results)->toBe(['posi' => 'installed', 'ftdi' => 'installed']);
@@ -320,7 +316,7 @@ it('installs the one named extension without showing the list', function () {
     $shared = extInterview($host, only: 'ftdi', interactive: false, via: 'pie');
 
     expect($shared->extension_results)->toBe(['ftdi' => 'installed'])
-        ->and($host->commands)->not->toContain([SY_PHP, SY_PIE, 'install', 'php-io-extensions/posi:^0.12', '--with-php-config='.SY_PHP_CONFIG])
+        ->and($host->commands)->not->toContain([SY_PHP, SY_PIE, 'install', 'php-io-extensions/posi:^0.12'])
         ->and(Prompt::strippedContent())->not->toContain('Extensions to install');
 });
 
@@ -370,7 +366,7 @@ it('offers to download PIE, has it verify itself, and installs with it', functio
 
     expect($host->downloads)->toBe([['https://github.com/php/pie/releases/latest/download/pie.phar', '/home/dev/.local/bin/pie']])
         ->and($host->commands)->toContain([SY_PHP, '/home/dev/.local/bin/pie', 'self-verify'])
-        ->and($host->commands)->toContain([SY_PHP, '/home/dev/.local/bin/pie', 'install', 'php-io-extensions/posi:^0.12', '--with-php-config='.SY_PHP_CONFIG])
+        ->and($host->commands)->toContain([SY_PHP, '/home/dev/.local/bin/pie', 'install', 'php-io-extensions/posi:^0.12'])
         ->and($shared->extension_results)->toBe(['posi' => 'installed']);
 });
 
@@ -393,26 +389,6 @@ it('does not count a PIE this PHP cannot run', function () {
 
     expect(extInterview($host, only: 'posi', interactive: false, via: 'pie')->extensions_note)
         ->toBe('PIE is not installed. Run this command interactively to install it.');
-});
-
-it('ends when the only php-config builds for another PHP', function () {
-    $host = extHost([
-        'executables' => ['pie' => SY_PIE, 'php-config' => '/usr/local/bin/php-config'],
-        'rules' => [[SY_PHP_CONFIG.' --php-binary', 127, ''], ['/usr/local/bin/php-config --php-binary', 0, '/usr/local/bin/php']],
-    ]);
-
-    expect(extInterview($host, only: 'posi', via: 'pie')->extensions_note)
-        ->toBe('The php-config on this machine builds for /usr/local/bin/php, not for '.SY_PHP.'. Install the development files for '.SY_PHP.' first.');
-});
-
-it('leaves the php-config to PIE when the machine has none', function () {
-    $host = extHost(['rules' => [[SY_PHP_CONFIG.' --php-binary', 127, '']]]);
-
-    $shared = extInterview($host, only: 'ftdi', via: 'pie');
-
-    expect($shared->php_config)->toBeNull()
-        ->and($host->commands)->toContain([SY_PHP, SY_PIE, 'install', 'php-io-extensions/ftdi:^0.12'])
-        ->and($shared->extension_results)->toBe(['ftdi' => 'installed']);
 });
 
 it('reports a failed build and still installs the next extension', function () {

@@ -7,7 +7,6 @@ use GeneralPurposeIO\Core\Extensions\Nodes\ExtensionSelectNode;
 use GeneralPurposeIO\Core\Extensions\Nodes\ExtensionStateNode;
 use GeneralPurposeIO\Core\Extensions\Nodes\InstallerNode;
 use GeneralPurposeIO\Core\Extensions\Nodes\PackageInstallNode;
-use GeneralPurposeIO\Core\Extensions\Nodes\PhpConfigFinderNode;
 use GeneralPurposeIO\Core\Extensions\Nodes\PieFinderNode;
 use GeneralPurposeIO\Core\Extensions\Nodes\PieInstallNode;
 use GeneralPurposeIO\Core\Extensions\Nodes\RouteSelectNode;
@@ -21,7 +20,7 @@ use Voyager\Workflows\Flow;
  *
  *     state → select extensions → choose route ─┬─ run-installers   → InstallerNode
  *                                                ├─ install-packages → PackageInstallNode
- *                                                └─ find-php-config  → find-pie → (install-pie) → install-with-pie
+ *                                                └─ find-pie         → (install-pie) → install-with-pie
  *
  * Reads from the bag: `interactive` (bool), `only` (an extension name, or unset for the list), `via` (a route, or unset
  * to ask), `output` (a callable given what the installers print when they do not have the terminal). Writes
@@ -35,7 +34,6 @@ class ExtensionsFlow extends Flow
     public function __construct(Host $host = new Host)
     {
         $state = new ExtensionStateNode($host);
-        $php_config = new PhpConfigFinderNode($host);
         $pie_finder = new PieFinderNode($host);
         $pie_install = new PieInstallNode($host);
         $select = new ExtensionSelectNode;
@@ -49,8 +47,7 @@ class ExtensionsFlow extends Flow
         $select->next($route, 'choose-route');
         $route->next($installer, 'run-installers');
         $route->next($packages, 'install-packages');
-        $route->next($php_config, 'find-php-config');
-        $php_config->next($pie_finder, 'find-pie');
+        $route->next($pie_finder, 'find-pie');
         $pie_finder->next($install, 'install-with-pie');
         $pie_finder->next($pie_install, 'install-pie');
         $pie_install->next($install, 'install-with-pie');

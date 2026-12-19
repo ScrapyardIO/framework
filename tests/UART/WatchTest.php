@@ -11,9 +11,17 @@ it('mails each chunk of a watched port as gpio.uart.<device>', function () {
 
     $port->watch();
     $loop->at(0.005, fn () => fwrite($port->wire, "\$GNGGA\r\n"));
-    $loop->at(0.02, fn () => fwrite($port->wire, "\$GNRMC\r\n"));
-    $loop->at(0.04, fn () => $port->unwatch());
-    $loop->run();
+
+    // The second line goes out once the first is mailed, so the two are never read as one chunk
+    $second_sent = false;
+    runUntil($loop, function () use ($mail, $port, &$second_sent): bool {
+        if (count($mail->events) === 1 && ! $second_sent) {
+            $second_sent = true;
+            fwrite($port->wire, "\$GNRMC\r\n");
+        }
+
+        return count($mail->events) >= 2;
+    }, fn () => $port->unwatch());
 
     expect($mail->events)->toHaveCount(2)
         ->and($mail->events[0])->toBeInstanceOf(UARTReceived::class)
@@ -23,13 +31,13 @@ it('mails each chunk of a watched port as gpio.uart.<device>', function () {
 });
 
 it('a watched chunk is also there for read()', function () {
-    $loop = testLoop();
+    $mail = new RecordingMailHandler;
+    $loop = testLoop($mail);
     $port = uartPort($loop);
 
     $port->watch();
     $loop->at(0.005, fn () => fwrite($port->wire, '+OK'));
-    $loop->at(0.02, fn () => $port->unwatch());
-    $loop->run();
+    runUntil($loop, fn (): bool => count($mail->events) >= 1, fn () => $port->unwatch());
 
     expect($port->pollBytes())->toBe('+OK');
 });
@@ -41,10 +49,9 @@ it('close() takes a watched port off the loop, so run() ends', function () {
     $port->watch();
     $loop->at(0.02, fn () => $port->close());
 
-    $started = hrtime(true);
     $loop->run();
 
-    expect((hrtime(true) - $started) / 1e6)->toBeLessThan(500.0)
+    expect($loop->registry->hasWork())->toBeFalse()
         ->and($port->released)->toBeTrue();
 });
 
@@ -56,8 +63,7 @@ it('a sampled port mails what it samples and stops sampling once unwatched', fun
 
     $port->watch();
     $loop->at(0.01, fn () => fwrite($port->wire, "+READY\r\n"));
-    $loop->at(0.04, fn () => $port->unwatch());
-    $loop->run();
+    runUntil($loop, fn (): bool => count($mail->events) >= 1, fn () => $port->unwatch());
 
     expect(array_map(fn (UARTReceived $received) => $received->bytes, $mail->events))->toBe(["+READY\r\n"])
         ->and($loop->registry->soonestDue())->toBeNull();

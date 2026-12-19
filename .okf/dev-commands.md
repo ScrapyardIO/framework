@@ -42,14 +42,14 @@ Same interview as venusian's `install:ext`[^install-ext] over `ScrapyardExtensio
 ```
 ExtensionStateNode → ExtensionSelectNode → RouteSelectNode ─┬─ run-installers   → InstallerNode
                                                              ├─ install-packages → PackageInstallNode
-                                                             └─ find-php-config  → PhpConfigFinderNode → PieFinderNode ─→ ExtensionInstallNode
-                                                                                                          └─ install-pie → PieInstallNode ─┘
+                                                             └─ find-pie         → PieFinderNode ─→ ExtensionInstallNode
+                                                                                    └─ install-pie → PieInstallNode ─┘
 ```
 
 * State: Windows → `not on Windows` (every `php-ext` manifest excludes it). gpiod, chardev, drm off Linux → `Linux only`. Loaded on the ^0.12 line (`ScrapyardExtension::accepts()`) → `installed`. Loaded off the line (0.11.x or older) → installable; the row reads `ftdi (0.9.0 loaded, replaced by ^0.12)`.
 * Route (`InstallRoute`, `--via`): asked after the extensions, or taken from `--via`; a route this machine cannot take is named with its reason. Its probe: `[php, -r, PHP_MAJOR.MINOR + -zts]` gives the series (`8.4`, `8.4-zts`).
   * `installer`: needs git. Per extension: `git ls-remote --tags --refs <repo> v0.12.*`, highest tag on the line, `git clone --depth 1 --branch <tag>` into a temporary directory, `bash <clone>/install-macos.sh|install-debian-trixie.sh <php>` on the terminal (the Linux script asks for sudo itself); the directory is removed after.
-  * `pie`: php-config matched to the binary; PIE always `[PHP_BINARY, pie, …]`, found on PATH or `~/.local/bin`, else offered as a download + `self-verify`; `pie install <package>:^0.12`. Rules as install:ext.
+  * `pie`: PIE always `[PHP_BINARY, pie, install, <package>:^0.12]` with no target option, so it builds for the binary running the command; found on PATH or `~/.local/bin`, else offered as a download + `self-verify`; `pie install <package>:^0.12`. Rules as install:ext.
   * `packages`, macOS: needs `brew`, and the binary must resolve under `$(brew --prefix)/Cellar/`. One `brew install php-io-extensions/tap/php<series>-<name>…`; a thread-safe series first `brew trust --formula shivammathur/php/<its formula>`, since its formulae depend on it.
   * `packages`, Linux: needs `apt-get`, `/etc/os-release` `VERSION_CODENAME` trixie, noble or resolute (`AptRelease`), and `dpkg -S <binary>` owning the binary. Without `/etc/apt/sources.list.d/php-io-extensions.list` the repository is added as its README does (`PackageSource`): keyring into `/etc/apt/keyrings`, the line into sources.list.d. Then `apt-get update` and one `apt-get install -y php<series>-<name>…`, through sudo unless `id -u` is 0.
   * Both package routes: PHP 8.4, 8.5, 8.6 only.

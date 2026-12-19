@@ -1,5 +1,11 @@
 # scrapyard-io/framework Update Log
 
+## 2026-12-19
+
+* **Version**: 0.12.1 in the root manifest. A patch on the 0.12 line: `dev-main` stays `0.12.x-dev` and sibling constraints stay `^0.12.0`. It carries the two entries below.
+* **Update**: [dev-commands.md](/dev-commands.md) — the PIE route of `scrapyard:ext` no longer looks for a `php-config`. PIE is run by the binary running the command and builds for it; Homebrew's thread-safe PHP 8.4 and 8.5 ship a `php-config` whose `--php-binary` answers `NONE`, which `--with-php-config` made PIE refuse. `PhpConfigFinderNode` is removed.
+* **Tests**: loop tests wait for what they expect, with a deadline, and hold no elapsed-time upper bounds.
+
 ## 2026-12-18
 
 * **Version**: 0.12.0 in the root and the nine component manifests, `dev-main` `0.12.x-dev`, sibling constraints `^0.12.0`, microscrap suggestions `^0.12.0`. `venusian-voyager/*` `^0.12.0`, with the Venusian 0.12 release. Pest v5, since Pest v4 does not install on PHP 8.6; CI runs PHP 8.6 beside 8.4 and 8.5.

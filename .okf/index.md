@@ -10,7 +10,7 @@ Read this index first, then only the concepts the task needs. Every concept is `
 
 # Concepts
 
-* [overview.md](/overview.md) - what ships at 0.12.0, tree, counts, stack position, CI
+* [overview.md](/overview.md) - what ships at 0.12.1, tree, counts, stack position, CI
 * [gpio-protocols.md](/gpio-protocols.md) - protocol managers, shared connection lifecycle, what 0.12 ships (Digital, I2C, SPI, PWM, UART)
 * [memory.md](/memory.md) - `gpio.memory`: regions and scanouts lent by address until disconnected
 * [integrated-circuits.md](/integrated-circuits.md) - chip kinds, transports, Bootable, DataRegister; the `circuit` catalog and conjure()

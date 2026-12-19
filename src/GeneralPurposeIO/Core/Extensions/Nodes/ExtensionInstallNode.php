@@ -22,7 +22,6 @@ class ExtensionInstallNode extends Node
         return [
             'selected' => $shared->extensions_selected,
             'pie_binary' => $shared->pie_binary,
-            'php_config' => $shared->php_config ?? null,
             'output' => $shared->output ?? null,
         ];
     }
@@ -46,9 +45,6 @@ class ExtensionInstallNode extends Node
             $name = $extension->extension();
 
             $command = [$php, $prepRes['pie_binary'], 'install', $extension->requirement()];
-            if (! is_null($prepRes['php_config'])) {
-                $command[] = '--with-php-config='.$prepRes['php_config'];
-            }
 
             try {
                 [$exit] = $this->host->run($command, $prepRes['output'], terminal: true);

@@ -23,10 +23,10 @@ it('close() takes a watched pin off the loop, so run() ends', function () {
     $pin->watch();
     $loop->at(0.01, fn () => $pin->close());
 
-    $start = microtime(true);
     $loop->run();
 
-    expect(microtime(true) - $start)->toBeLessThan(0.1);
+    expect($loop->registry->hasWork())->toBeFalse()
+        ->and($pin->closed())->toBeTrue();
 });
 
 it('a closed pin refuses every call but a second close()', function () {

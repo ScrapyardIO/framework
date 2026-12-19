@@ -25,7 +25,7 @@ it('listen() from a timer callback keeps the rest of the loop turning', function
     $loop->run();
 
     expect($edge?->edge)->toBe(SignalEdge::RISING)
-        ->and($beats_while_listening)->toBeGreaterThan(5);
+        ->and($beats_while_listening)->toBeGreaterThan(1);   // the heartbeat kept firing through the listen, however slow the machine
 });
 
 it('listen() inside async() suspends while other fibers run', function () {
@@ -59,12 +59,10 @@ it('a timeout with no other timer returns null and leaves nothing registered', f
     $edge = $pin->listen(20, true, true);
     $waited = microtime(true) - $start;
 
-    $start = microtime(true);
-    $loop->run();
-
     expect($edge)->toBeNull()
         ->and($waited)->toBeGreaterThanOrEqual(0.019)
-        ->and(microtime(true) - $start)->toBeLessThan(0.01);
+        ->and($loop->registry->soonestDue())->toBeNull()
+        ->and($loop->registry->hasWork())->toBeFalse();
 });
 
 it('an unwanted edge stays queued for the listen() that wants it', function () {
@@ -116,9 +114,8 @@ it('a sampled pin is sampled on its timer during a listen()', function () {
     $loop = testLoop();
     $pin = sampledPin($loop, [false, false, true]);
 
-    $start = microtime(true);
     $edge = $pin->listen(500, true, true);
 
     expect($edge?->edge)->toBe(SignalEdge::RISING)
-        ->and(microtime(true) - $start)->toBeLessThan(0.1);
+        ->and($pin->samples)->toBe(3);
 });

@@ -27,8 +27,7 @@ it('wakes whoever waits on the pin, who reads its edges, and mails nothing', fun
 
     $loop->resource('driver', $driver);
     $loop->at(0.005, fn () => $pin->emit('rf'));
-    $loop->at(0.03, fn () => $loop->forget('driver'));
-    $loop->run();
+    runUntil($loop, fn (): bool => count($driver->edges) >= 2, fn () => $loop->forget('driver'));
 
     expect(array_map(fn ($edge) => $edge->edge, $driver->edges))->toBe([SignalEdge::RISING, SignalEdge::FALLING])
         ->and($mail->events)->toBe([]);
