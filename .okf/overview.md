@@ -1,7 +1,7 @@
 ---
 type: Framework
 title: scrapyard-io/framework overview
-description: What ships at 0.11.5 — ten dirs, nine splits, file counts, stack position, port lineage.
+description: What ships at 0.12.0 — ten dirs, nine splits, file counts, stack position, port lineage.
 tags: [overview, tree, stack]
 status: draft
 generated: { by: claude-opus-5/claude-code, at: "2026-09-15T04:00:00Z" }
@@ -20,7 +20,7 @@ sources:
 
 # What ships
 
-0.11.5 GPIO framework for Venusian. Ten dirs under `src/GeneralPurposeIO`: Contracts, Core, Digital, I2C, IntegratedCircuits, Memory, NutsAndBolts, PWM, SPI, UART. Nine split as `gpio/*` packages; `Core` not split. 142 PHP files total (`find src -name '*.php' | wc -l`).
+0.12.0 GPIO framework for Venusian. Ten dirs under `src/GeneralPurposeIO`: Contracts, Core, Digital, I2C, IntegratedCircuits, Memory, NutsAndBolts, PWM, SPI, UART. Nine split as `gpio/*` packages; `Core` not split. 142 PHP files total (`find src -name '*.php' | wc -l`).
 
 Per-dir count:
 
@@ -45,7 +45,7 @@ Core is the aggregate `ScrapyardIOServiceProvider` and the two machine-setup dev
 
 `ext-posi` / `ext-ftdi` (1:1 syscalls) → `microscrap/*` (libgpiod / libmpsse / spidev / termios in PHP) → `microscrap/scrapyard-{linux,usb}` (the `native` and `usb` drivers) → **`scrapyard-io/framework`** (protocol managers, transports, loop waits and `via()`, chip vocabulary and catalog) → `dept-of-scrapyard-robotics/*` (chip drivers).
 
-House rules: `.okf` at package root only, split packages own `composer.json`, contracts mirror components, exceptions descend one root, enums UPPERCASE, `is_null()`, Pest v4, strong types.
+House rules: `.okf` at package root only, split packages own `composer.json`, contracts mirror components, exceptions descend one root, enums UPPERCASE, `is_null()`, Pest v5, strong types.
 
 # Port lineage
 
@@ -53,7 +53,7 @@ House rules: `.okf` at package root only, split packages own `composer.json`, co
 
 # CI
 
-`.github/workflows/tests.yml`: ubuntu, PHP 8.4 and 8.5, `composer update --prefer-stable`, `vendor/bin/pest`. No extensions — the suite runs on fakes.
+`.github/workflows/tests.yml`: ubuntu, PHP 8.4, 8.5 and 8.6, `composer update --prefer-stable`, `vendor/bin/pest`. No extensions — the suite runs on fakes.
 
 # Related
 

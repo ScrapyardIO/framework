@@ -1,7 +1,7 @@
 ---
 type: Concept
 title: GPIO protocols
-description: Protocol managers under gpio.protocols, the shared connection lifecycle, and what 0.11 ships (Digital, I2C, SPI, PWM, UART).
+description: Protocol managers under gpio.protocols, the shared connection lifecycle, and what 0.12 ships (Digital, I2C, SPI, PWM, UART).
 tags: [gpio, protocols, i2c, digital, spi, pwm, uart]
 status: draft
 generated: { by: claude-opus-5-5/claude-code, at: "2026-12-01T22:24:12Z" }
@@ -49,7 +49,7 @@ sources:
 
 # Role
 
-0.11 ships five protocols: Digital, I2C, SPI, PWM and UART. `ScrapyardIOServiceProvider` aggregates `DigitalIOServiceProvider` (`gpio.digital`), `I2CServiceProvider` (`gpio.i2c`), `SPIServiceProvider` (`gpio.spi`), `PWMServiceProvider` (`gpio.pwm`) and `UARTServiceProvider` (`gpio.uart`) and merges `config/gpio.php`.[^provider] No protocol is manifest-only. No dock, no About section.
+0.12 ships five protocols: Digital, I2C, SPI, PWM and UART. `ScrapyardIOServiceProvider` aggregates `DigitalIOServiceProvider` (`gpio.digital`), `I2CServiceProvider` (`gpio.i2c`), `SPIServiceProvider` (`gpio.spi`), `PWMServiceProvider` (`gpio.pwm`) and `UARTServiceProvider` (`gpio.uart`) and merges `config/gpio.php`.[^provider] No protocol is manifest-only. No dock, no About section.
 
 Default driver `none` per protocol: every open throws "No … connection driver is configured".[^config] Adapters `extend()` the managers: `microscrap/scrapyard-linux` as `native`, `microscrap/scrapyard-usb` as `usb`.
 

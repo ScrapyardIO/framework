@@ -8,12 +8,12 @@
         "venusian"
     ],
     "license": "MIT",
-    "version": "0.11.5",
-    "homepage": "https://scrapyard-io.projectsaturnstudios.com/ecosystem/scrapyard-io/framework/0.11.x/overview",
+    "version": "0.12.0",
+    "homepage": "https://scrapyard-io.projectsaturnstudios.com/ecosystem/scrapyard-io/framework/0.12.x/overview",
     "support": {
         "issues": "https://github.com/scrapyard-io/framework/issues",
         "source": "https://github.com/scrapyard-io/framework",
-        "docs": "https://scrapyard-io.projectsaturnstudios.com/ecosystem/scrapyard-io/framework/0.11.x/overview"
+        "docs": "https://scrapyard-io.projectsaturnstudios.com/ecosystem/scrapyard-io/framework/0.12.x/overview"
     },
     "authors": [
         {
@@ -48,7 +48,7 @@
     },
     "require-dev": {
         "mockery/mockery": "^1.6",
-        "pestphp/pest": "^4",
+        "pestphp/pest": "^5",
         "venusian-voyager/config": "^0.11.0",
         "venusian-voyager/vessel": "^0.11.0"
     },
@@ -67,7 +67,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-main": "0.11.x-dev"
+            "dev-main": "0.12.x-dev"
         },
         "venusian": {
             "providers": [

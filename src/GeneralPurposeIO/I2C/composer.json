@@ -22,15 +22,15 @@
     ],
     "require": {
         "php": "~8.4.27||^8.5.12",
-        "gpio/contracts": "^0.11.5",
-        "gpio/nuts-and-bolts": "^0.11.5",
+        "gpio/contracts": "^0.12.0",
+        "gpio/nuts-and-bolts": "^0.12.0",
         "venusian-voyager/collections": "^0.11.0",
         "venusian-voyager/contracts": "^0.11.0",
         "venusian-voyager/nuts-and-bolts": "^0.11.0"
     },
     "suggest": {
-        "microscrap/scrapyard-linux": "^0.11.0 - native i2c-dev buses",
-        "microscrap/scrapyard-usb": "^0.11.0 - MPSSE I2C over FTDI"
+        "microscrap/scrapyard-linux": "^0.12.0 - native i2c-dev buses",
+        "microscrap/scrapyard-usb": "^0.12.0 - MPSSE I2C over FTDI"
     },
     "autoload": {
         "psr-4": {
@@ -39,7 +39,7 @@
     },
     "extra": {
         "branch-alias": {
-            "dev-main": "0.11.x-dev"
+            "dev-main": "0.12.x-dev"
         },
         "venusian": {
             "providers": [
