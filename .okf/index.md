@@ -17,7 +17,7 @@ Read this index first, then only the concepts the task needs. Every concept is `
 * [display-panels.md](/display-panels.md) - DisplayPanel base plus WindowAddressable / RefreshesOnCommand / Switchable, RefreshMode, the consumer rule
 * [packaging.md](/packaging.md) - nine `gpio/*` splits, Core unsplit, dependency direction
 * [releasing.md](/releasing.md) - a vX.Y.Z tag runs the suite, then splits every component to general-purpose-io with the same tag
-* [dev-commands.md](/dev-commands.md) - `scrapyard:ext` (ext-posi / ext-ftdi through PIE) and `scrapyard:modules` (microscrap packages the machine can run, through Composer)
+* [dev-commands.md](/dev-commands.md) - `scrapyard:ext`: posi, gpiod, chardev, drm, ftdi by clone and installer, PIE, or apt / Homebrew
 
 # Log
 

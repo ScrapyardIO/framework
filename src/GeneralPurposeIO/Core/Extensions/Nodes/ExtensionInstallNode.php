@@ -3,6 +3,7 @@
 namespace GeneralPurposeIO\Core\Extensions\Nodes;
 
 use Throwable;
+use GeneralPurposeIO\Core\Extensions\LoadCheck;
 use GeneralPurposeIO\Core\Extensions\ScrapyardExtension;
 use GeneralPurposeIO\Core\Host;
 use Voyager\Workflows\Node;
@@ -41,9 +42,10 @@ class ExtensionInstallNode extends Node
         $results = [];
 
         foreach ($prepRes['selected'] as $package) {
-            $name = ScrapyardExtension::from($package)->extension();
+            $extension = ScrapyardExtension::from($package);
+            $name = $extension->extension();
 
-            $command = [$php, $prepRes['pie_binary'], 'install', $package];
+            $command = [$php, $prepRes['pie_binary'], 'install', $extension->requirement()];
             if (! is_null($prepRes['php_config'])) {
                 $command[] = '--with-php-config='.$prepRes['php_config'];
             }
@@ -57,13 +59,7 @@ class ExtensionInstallNode extends Node
                     continue;
                 }
 
-                [, $loaded] = $this->host->run([$php, '-r', "echo phpversion('{$name}');"]);
-
-                $results[$name] = match (true) {
-                    $loaded === '' => "installed by PIE, but {$php} does not load it",
-                    ! ScrapyardExtension::accepts($loaded) => "installed by PIE, but {$php} loads {$loaded}",
-                    default => 'installed',
-                };
+                $results[$name] = LoadCheck::outcome($this->host, $extension, 'PIE');
             } catch (Throwable $e) {
                 $results[$name] = "failed ({$e->getMessage()})";
             }

@@ -7,7 +7,7 @@ use Voyager\Process\Factory;
 use Voyager\Process\PendingProcess;
 
 /**
- * A machine described up front: operating system, loaded extensions, installed packages, files and executables.
+ * A machine described up front: operating system, loaded extensions, files and executables.
  * The Process factory's fake answers each command by the first rule whose text appears in it, and records it.
  */
 final class DescribedHost extends Host
@@ -21,12 +21,18 @@ final class DescribedHost extends Host
     /** @var list<string> */
     public array $removed = [];
 
+    /** @var array<string, string> Path => contents. */
+    public array $written = [];
+
+    /** @var list<string> */
+    public array $temporary = [];
+
     /**
      * @param  list<string>  $loaded  Extensions loaded at 0.12.0.
      * @param  array<string, string>  $versions  Extensions loaded at the given version.
-     * @param  list<string>  $installed
      * @param  list<string>  $files
      * @param  array<string, string>  $executables
+     * @param  array<string, string>  $links  Path => the path it resolves to.
      * @param  list<array{string, int, string}>  $rules  [text in the command line, exit code, stdout]; first match wins.
      */
     public function __construct(
@@ -34,11 +40,11 @@ final class DescribedHost extends Host
         public string $os = 'Linux',
         public array $loaded = [],
         public array $versions = [],
-        public array $installed = [],
         public array $files = [],
         public ?string $home = '/home/dev',
         public array $executables = [],
         public bool $downloads_arrive = true,
+        public array $links = [],
         array $rules = [],
     ) {
         $factory = new Factory;
@@ -71,10 +77,6 @@ final class DescribedHost extends Host
         return $this->versions[$extension] ?? (in_array($extension, $this->loaded, true) ? '0.12.0' : null);
     }
 
-    public function installed(string $package): bool
-    {
-        return in_array($package, $this->installed, true);
-    }
 
     public function home(): ?string
     {
@@ -101,5 +103,25 @@ final class DescribedHost extends Host
     public function remove(string $path): void
     {
         $this->removed[] = $path;
+    }
+
+    public function realPath(string $path): string
+    {
+        return $this->links[$path] ?? $path;
+    }
+
+    public function temporaryDirectory(): string
+    {
+        $path = '/tmp/scrapyard-ext-'.(count($this->temporary) + 1);
+        $this->temporary[] = $path;
+
+        return $path;
+    }
+
+    public function write(string $path, string $contents): bool
+    {
+        $this->written[$path] = $contents;
+
+        return true;
     }
 }

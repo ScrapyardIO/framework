@@ -2,15 +2,14 @@
 
 namespace GeneralPurposeIO\Core;
 
-use Composer\InstalledVersions;
 use Symfony\Component\Filesystem\Exception\IOExceptionInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\ExecutableFinder;
 use Voyager\Process\Factory;
 
 /**
- * The machine the scrapyard:ext and scrapyard:modules commands run on, and the PHP binary running them. Everything
- * the two interviews learn about the machine, or do to it, goes through here.
+ * The machine the scrapyard:ext command runs on, and the PHP binary running it. Everything the interview learns
+ * about the machine, or does to it, goes through here.
  */
 class Host
 {
@@ -37,11 +36,6 @@ class Host
         return is_string($version) ? $version : null;
     }
 
-    /** Whether Composer installed the package into the running application. */
-    public function installed(string $package): bool
-    {
-        return class_exists(InstalledVersions::class) && InstalledVersions::isInstalled($package);
-    }
 
     public function home(): ?string
     {
@@ -84,6 +78,37 @@ class Host
     public function remove(string $path): void
     {
         (new Filesystem)->remove($path);
+    }
+
+    /** The path a link or a relative path resolves to; the path itself when it does not exist. */
+    public function realPath(string $path): string
+    {
+        $real = realpath($path);
+
+        return $real === false ? $path : $real;
+    }
+
+    /** A new, empty directory under the system's temporary directory. The caller removes it. */
+    public function temporaryDirectory(): string
+    {
+        $filesystem = new Filesystem;
+        $path = $filesystem->tempnam(sys_get_temp_dir(), 'scrapyard-ext-');
+        $filesystem->remove($path);
+        $filesystem->mkdir($path, 0700);
+
+        return $path;
+    }
+
+    /** Writes a file the user running the command may write. */
+    public function write(string $path, string $contents): bool
+    {
+        try {
+            (new Filesystem)->dumpFile($path, $contents);
+        } catch (IOExceptionInterface) {
+            return false;
+        }
+
+        return true;
     }
 
     /**

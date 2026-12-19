@@ -42,7 +42,7 @@ class PieFinderNode extends Node
         if (! is_null($execRes)) {
             $shared->pie_binary = $execRes;
 
-            return 'select-extensions';
+            return 'install-with-pie';
         }
 
         return 'install-pie';

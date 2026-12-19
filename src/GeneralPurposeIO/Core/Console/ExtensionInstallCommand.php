@@ -15,14 +15,16 @@ class ExtensionInstallCommand extends Command
      *
      * @var string
      */
-    protected ?string $signature = 'scrapyard:ext {ext? : The extension to install: posi or ftdi. Omit it to choose from the list}';
+    protected ?string $signature = 'scrapyard:ext
+        {ext? : The extension to install: posi, gpiod, chardev, drm or ftdi. Omit it to choose from the list}
+        {--via= : How to install: installer (clone it and run its installer), pie, or packages (apt or Homebrew). Omit it to be asked}';
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected string $description = 'Install ext-posi and ext-ftdi, the ScrapyardIO PHP extensions, through PIE';
+    protected string $description = 'Install the ScrapyardIO PHP extensions this machine can have: by clone and installer, PIE, or apt or Homebrew';
 
     /**
      * Execute the console command.
@@ -34,6 +36,7 @@ class ExtensionInstallCommand extends Command
         $shared = new SharedBag;
         $shared->interactive = $this->input->isInteractive() && defined('STDIN') && stream_isatty(STDIN);
         $shared->only = $this->argument('ext');
+        $shared->via = $this->option('via');
         $shared->output = fn (string $type, string $buffer) => $this->output->write($buffer);
 
         new ExtensionsFlow()->run($shared);

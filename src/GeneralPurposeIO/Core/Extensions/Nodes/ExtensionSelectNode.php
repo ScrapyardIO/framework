@@ -67,6 +67,6 @@ class ExtensionSelectNode extends Node
 
         $shared->extensions_selected = $execRes;
 
-        return 'install-extensions';
+        return 'choose-route';
     }
 }

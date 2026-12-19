@@ -24,9 +24,9 @@
         "php": "~8.4.27||^8.5.12",
         "gpio/contracts": "^0.12.0",
         "gpio/nuts-and-bolts": "^0.12.0",
-        "venusian-voyager/collections": "^0.11.0",
-        "venusian-voyager/contracts": "^0.11.0",
-        "venusian-voyager/nuts-and-bolts": "^0.11.0"
+        "venusian-voyager/collections": "^0.12.0",
+        "venusian-voyager/contracts": "^0.12.0",
+        "venusian-voyager/nuts-and-bolts": "^0.12.0"
     },
     "suggest": {
         "microscrap/scrapyard-linux": "^0.12.0 - native spidev masters",

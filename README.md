@@ -52,25 +52,29 @@ Each adapter registers its driver name on every manager it supports.
 
 ### Setting up a machine
 
-Two dev commands install what the hardware side needs, using the PHP binary that runs `computer`:
+A dev command installs the PHP extensions the hardware side needs, for the PHP binary that runs `computer`:
 
 ```bash
-php computer scrapyard:ext        # ext-posi and ext-ftdi, through PIE
-php computer scrapyard:modules    # the microscrap packages this machine can run, through Composer
+php computer scrapyard:ext                        # pick the extensions, then how to install them
+php computer scrapyard:ext ftdi --via=packages    # that one, that way, no questions
 ```
 
-`scrapyard:ext` lists both extensions and installs the ones you pick with [PIE](https://github.com/php/pie), offering to download PIE when it is missing. An extension already loaded at 0.12 shows as installed; one loaded at an older version is offered as a replacement. Neither builds on Windows.
-
-`scrapyard:modules` looks at the operating system and the loaded extensions and offers what they allow:
-
-| Module | Needs |
+| Extension | On |
 |---|---|
-| `microscrap/gpio`, `i2c`, `spi`, `uart` | ext-posi 0.12 |
-| `microscrap/mpsse` | ext-ftdi 0.12 |
-| `microscrap/scrapyard-linux` | Linux and ext-posi 0.12 |
-| `microscrap/scrapyard-usb` | ext-ftdi 0.12 |
+| `posi`, `ftdi` | Linux and macOS |
+| `gpiod`, `chardev`, `drm` | Linux |
 
-The picked ones go into your app with a single `composer require`. Name one to skip the list, which also works without a terminal: `php computer scrapyard:ext ftdi`, `php computer scrapyard:modules scrapyard-usb`.
+An extension already loaded at 0.12 shows as installed; one loaded at an older version is offered as a replacement. None builds on Windows.
+
+Then it asks how to install them, or takes `--via`:
+
+| `--via` | Route | Needs |
+|---|---|---|
+| `installer` | clones each extension at its newest v0.12 release and runs its own installer for this PHP: `install-macos.sh` or `install-debian-trixie.sh` | git |
+| `pie` | builds each one from Packagist with [PIE](https://github.com/php/pie), offering to download PIE when it is missing | the PHP's development files |
+| `packages` | on macOS, `brew install` of the [php-io-extensions/tap](https://github.com/php-io-extensions/homebrew-tap) bottles; on Debian 13 and Ubuntu 24.04 and 26.04, `apt-get install` from the signed [php-io-extensions apt repository](https://github.com/php-io-extensions/apt), which it adds first when the machine does not have it | a PHP 8.4, 8.5 or 8.6 that Homebrew or apt installed |
+
+A route this machine cannot take is named with the reason. Without a terminal, name the extension and the route.
 
 ### Default drivers
 

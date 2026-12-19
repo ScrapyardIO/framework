@@ -3,7 +3,6 @@
 namespace GeneralPurposeIO\Core\Providers;
 
 use GeneralPurposeIO\Core\Console\ExtensionInstallCommand;
-use GeneralPurposeIO\Core\Console\ModuleInstallCommand;
 use GeneralPurposeIO\I2C\I2CServiceProvider;
 use GeneralPurposeIO\Memory\MemoryServiceProvider;
 use GeneralPurposeIO\PWM\PWMServiceProvider;
@@ -26,14 +25,12 @@ class ScrapyardIOServiceProvider extends AggregateServiceProvider
     ];
 
     /**
-     * Dev commands: scrapyard:ext installs ext-posi and ext-ftdi through PIE, scrapyard:modules the microscrap
-     * packages the machine can run.
+     * Dev commands: scrapyard:ext installs ext-posi and ext-ftdi through PIE.
      *
      * @var list<class-string>
      */
     protected array $dev_commands = [
         ExtensionInstallCommand::class,
-        ModuleInstallCommand::class,
     ];
 
     public function register(): void

@@ -2,8 +2,10 @@
 
 ## 2026-12-18
 
-* **Version**: 0.12.0 in the root and the nine component manifests, `dev-main` `0.12.x-dev`, sibling constraints `^0.12.0`, microscrap suggestions `^0.12.0`. `venusian-voyager/*` stay `^0.11.0`: no 0.12 of them is published. Pest v5, since Pest v4 does not install on PHP 8.6; CI runs PHP 8.6 beside 8.4 and 8.5.
+* **Version**: 0.12.0 in the root and the nine component manifests, `dev-main` `0.12.x-dev`, sibling constraints `^0.12.0`, microscrap suggestions `^0.12.0`. `venusian-voyager/*` `^0.12.0`, with the Venusian 0.12 release. Pest v5, since Pest v4 does not install on PHP 8.6; CI runs PHP 8.6 beside 8.4 and 8.5.
 * **Update**: [dev-commands.md](/dev-commands.md) — `scrapyard:ext` and `scrapyard:modules` move to the 0.12 line with php-io-extensions and microscrap: `ScrapyardExtension` installs posi and ftdi `^0.12` and `accepts()` takes 0.12.x only; `MicroscrapModule` requires `microscrap/*:^0.12`. Tests and README follow.
+* **Removal**: [dev-commands.md](/dev-commands.md) — `scrapyard:modules`, its `ModulesFlow`, `MicroscrapModule`, `ComposerPackage` and nodes, `tests/Core/ModulesFlowTest.php`, `Host::installed()` and the `composer-runtime-api` requirement it needed. `scrapyard:ext` is the one dev command.
+* **Update**: [dev-commands.md](/dev-commands.md) — `scrapyard:ext` offers posi and ftdi on macOS, and posi, gpiod, chardev, drm and ftdi on Linux, then asks the route, or takes `--via`: `installer` (clone at the newest v0.12 tag, run its install script), `pie`, or `packages` (the php-io-extensions Homebrew tap or apt repository, for a PHP Homebrew or apt installed). Every route ends with the same load check.
 
 ## 2026-12-15
 * **Addition**: `Contracts\UART\WakesOnBytes`, which `UARTTransport` implements: `wakes()` hands the port's wakes to something else on the loop, which takes its bytes with `pollBytes()`; the port mails nothing. A sampled port has none. Pinned by `tests/UART/WakesTest.php`.

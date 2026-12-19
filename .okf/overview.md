@@ -37,7 +37,7 @@ Per-dir count:
 | SPI | 9 |
 | UART | 7 |
 
-Requires `venusian-voyager/{io-pools,contracts,collections,nuts-and-bolts,console,process,workflows} ^0.11.0` — components, not `venusian/framework` — plus `laravel/prompts`, `symfony/{filesystem,process}` and `composer-runtime-api` for the dev commands. PHP `^8.4|^8.5|^8.6`. Namespace root `GeneralPurposeIO\`.
+Requires `venusian-voyager/{io-pools,contracts,collections,nuts-and-bolts,console,process,workflows} ^0.12.0` — components, not `venusian/framework` — plus `laravel/prompts`, `symfony/{filesystem,process}` and `composer-runtime-api` for the dev commands. PHP `^8.4|^8.5|^8.6`. Namespace root `GeneralPurposeIO\`.
 
 Core is the aggregate `ScrapyardIOServiceProvider` and the two machine-setup dev commands it registers ([dev-commands.md](dev-commands.md)): it merges `config/gpio.php` (protocol defaults only) and aggregates the five protocol providers, `MemoryServiceProvider` and `IntegratedCircuitsServiceProvider`. No MagicAliases — managers are reached by container key (`gpio.i2c`, `gpio.spi`, `gpio.uart`, `gpio.digital`, `gpio.pwm`, `gpio.memory`, `circuit`). No `gpio` dock resource: the transports ride the IOPools `Loop` directly (see [gpio-protocols.md](gpio-protocols.md)).
 

@@ -81,6 +81,6 @@ class PieInstallNode extends Node
 
         $shared->pie_binary = $execRes['pie'];
 
-        return 'select-extensions';
+        return 'install-with-pie';
     }
 }
