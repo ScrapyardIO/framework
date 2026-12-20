@@ -14,6 +14,12 @@ enum PanelLayout: string
     /** Three bytes a pixel, red first, each color in the top six bits of its byte. */
     case RGB666_PADDED = 'rgb666-padded';
 
+    /** Three bytes a pixel: red, then green, then blue, eight bits each. */
+    case RGB888 = 'rgb888';
+
+    /** Three bytes a pixel: blue, then green, then red, eight bits each. */
+    case BGR888 = 'bgr888';
+
     /** One bit a pixel: a byte is eight pixels down a column, the top one in the lowest bit, and bytes run along a page of eight rows. */
     case MONO_PAGES = 'mono-pages';
 }

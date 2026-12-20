@@ -1,5 +1,12 @@
 # scrapyard-io/framework Update Log
 
+## 2026-12-20
+
+* **Version**: 0.12.2 in the root manifest. A patch on the 0.12 line: `dev-main` stays `0.12.x-dev` and sibling constraints stay `^0.12.0`. It carries the entries below for 2026-12-20: `PanelLayout::RGB888` and `PanelLayout::BGR888`. `dept-of-scrapyard-robotics/ws281x` 0.12.0 requires `gpio/contracts` ^0.12.2 for `BGR888`.
+* **Addition**: [display-panels.md](/display-panels.md) — `PanelLayout::RGB888`: three bytes a pixel, red, green, then blue, eight bits each. It is the layout the display-panels note already called a row-major B24 buffer, and `dept-of-scrapyard-robotics/ws281x` is the first panel to state it. No other contract changed. Not in a tagged release: the number is Angel's.
+* **Verified**: 307 passed (924 assertions) on PHP 8.4.27 NTS on macOS with the case in place.
+* **Addition**: [display-panels.md](/display-panels.md) — `PanelLayout::BGR888`: three bytes a pixel, blue, then green, then red. It is the byte order of a muxer's `RGB888` (DRM's, blue lowest in memory), so a panel stating it is handed muxed frames as they are. `dept-of-scrapyard-robotics/ws281x` states it. `RGB888` stays, red first.
+
 ## 2026-12-19
 
 * **Version**: 0.12.1 in the root manifest. A patch on the 0.12 line: `dev-main` stays `0.12.x-dev` and sibling constraints stay `^0.12.0`. It carries the two entries below.

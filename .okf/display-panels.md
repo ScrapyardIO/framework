@@ -5,6 +5,7 @@ description: DisplayPanel and its children — the contract a pixel panel expose
 tags: [contracts, integrated-circuits, display, panel, surface]
 status: draft
 generated: { by: claude-opus-5-5/claude-code, at: "2026-12-02T02:53:45Z" }
+revised: { by: claude-fable-5-2/claude-code, at: "2026-12-20T03:45:00Z", note: "PanelLayout::RGB888, and the first NeoPixel driver" }
 sources:
   - id: panel
     resource: src/GeneralPurposeIO/Contracts/IntegratedCircuits/DisplayPanel.php
@@ -47,7 +48,7 @@ ST77xx already had; the contract caught up with the chips.[^panel][^tests]
 
 `StatesLayout::layout(): PanelLayout` names how the bytes are packed:
 `RGB444_PACKED`, `RGB565_HIGH_BYTE_FIRST` and `RGB666_PADDED` (ST77xx),
-`MONO_PAGES` (SSD1306).[^layout] No graphics package is named. Whoever draws
+`RGB888`, `BGR888` (WS281x lights), `MONO_PAGES` (SSD1306).[^layout] No graphics package is named. Whoever draws
 maps a layout to its own pixel formats, never the reverse: `gpio/contracts`
 is required by every protocol split, and a PWM fan board must not pull in a
 graphics package. A test walks `src/` and fails on any `use Surface\` that
@@ -75,7 +76,9 @@ Children, each `extends DisplayPanel`:
   seconds and picks a LUT. `transmit()` writes, `refresh()` shows.
 - **TFT and OLED** show on write. They never implement `RefreshesOnCommand`.
 - Serpentine order and GRB channel order on a NeoPixel matrix are wire
-  details the driver permutes on `transmit()` from a row-major B24 buffer.
+  details the driver permutes on `transmit()` from a row-major `BGR888` buffer:
+  `dept-of-scrapyard-robotics/ws281x` states that layout, blue first in memory,
+  which is the byte order a muxer's `RGB888` has.
   Planar ePaper receives its planes concatenated in palette order from one
   Surface `flush()` and splits at the plane size it knows.
 

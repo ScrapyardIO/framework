@@ -1,7 +1,7 @@
 ---
 type: Framework
 title: scrapyard-io/framework overview
-description: What ships at 0.12.1 — ten dirs, nine splits, file counts, stack position, port lineage.
+description: What ships at 0.12.2 — ten dirs, nine splits, file counts, stack position, port lineage.
 tags: [overview, tree, stack]
 status: draft
 generated: { by: claude-opus-5/claude-code, at: "2026-09-15T04:00:00Z" }
@@ -20,7 +20,7 @@ sources:
 
 # What ships
 
-0.12.1 GPIO framework for Venusian. Ten dirs under `src/GeneralPurposeIO`: Contracts, Core, Digital, I2C, IntegratedCircuits, Memory, NutsAndBolts, PWM, SPI, UART. Nine split as `gpio/*` packages; `Core` not split. 142 PHP files total (`find src -name '*.php' | wc -l`).
+0.12.2 GPIO framework for Venusian. Ten dirs under `src/GeneralPurposeIO`: Contracts, Core, Digital, I2C, IntegratedCircuits, Memory, NutsAndBolts, PWM, SPI, UART. Nine split as `gpio/*` packages; `Core` not split. 143 PHP files total (`find src -name '*.php' | wc -l`).
 
 Per-dir count:
 
