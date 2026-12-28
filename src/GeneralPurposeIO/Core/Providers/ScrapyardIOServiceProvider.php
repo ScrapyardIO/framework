@@ -3,6 +3,7 @@
 namespace GeneralPurposeIO\Core\Providers;
 
 use GeneralPurposeIO\Core\Console\ExtensionInstallCommand;
+use GeneralPurposeIO\Core\Console\ScrapyardInstallCommand;
 use GeneralPurposeIO\I2C\I2CServiceProvider;
 use GeneralPurposeIO\Memory\MemoryServiceProvider;
 use GeneralPurposeIO\PWM\PWMServiceProvider;
@@ -31,6 +32,7 @@ class ScrapyardIOServiceProvider extends AggregateServiceProvider
      */
     protected array $dev_commands = [
         ExtensionInstallCommand::class,
+        ScrapyardInstallCommand::class,
     ];
 
     public function register(): void

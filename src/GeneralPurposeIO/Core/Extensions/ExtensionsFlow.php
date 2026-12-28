@@ -22,7 +22,8 @@ use Voyager\Workflows\Flow;
  *                                                ├─ install-packages → PackageInstallNode
  *                                                └─ find-pie         → (install-pie) → install-with-pie
  *
- * Reads from the bag: `interactive` (bool), `only` (an extension name, or unset for the list), `via` (a route, or unset
+ * Reads from the bag: `interactive` (bool), `only` (an extension name, or unset for the list), `wanted`
+ * (ScrapyardExtension values to install where they can be, with no list), `via` (a route, or unset
  * to ask), `output` (a callable given what the installers print when they do not have the terminal). Writes
  * `extension_results` (name => outcome), or `extensions_note` when it ends without installing.
  *

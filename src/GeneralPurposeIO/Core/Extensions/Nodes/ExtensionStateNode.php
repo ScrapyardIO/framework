@@ -9,7 +9,8 @@ use Voyager\Workflows\SharedBag;
 
 /**
  * Works out what can be installed here. An extension loaded at a version off the ^0.12 line counts as installable,
- * and the install replaces it. With one extension named, that one is the selection and the list is never shown.
+ * and the install replaces it. With one extension named, that one is the selection and the list is never shown;
+ * so it is with a set of wanted extensions (an adapter's), of which the installable ones are the selection.
  */
 class ExtensionStateNode extends Node
 {
@@ -38,6 +39,7 @@ class ExtensionStateNode extends Node
             'states' => $states,
             'outdated' => $outdated,
             'only' => $shared->only ?? null,
+            'wanted' => $shared->wanted ?? null,
             'interactive' => $shared->interactive ?? false,
         ];
     }
@@ -61,6 +63,24 @@ class ExtensionStateNode extends Node
             return is_null($reason)
                 ? ['note' => null, 'selected' => [$extension->value]]
                 : ['note' => "Nothing to install: {$extension->extension()} ({$reason}).", 'selected' => null];
+        }
+
+        if (! is_null($prepRes['wanted'])) {
+            $selected = [];
+            $reasons = [];
+            foreach ($prepRes['wanted'] as $package) {
+                $reason = $prepRes['states'][$package];
+
+                if (is_null($reason)) {
+                    $selected[] = $package;
+                } else {
+                    $reasons[] = ScrapyardExtension::from($package)->extension()." ({$reason})";
+                }
+            }
+
+            return $selected === []
+                ? ['note' => 'Nothing to install: '.implode(', ', $reasons).'.', 'selected' => null]
+                : ['note' => null, 'selected' => $selected];
         }
 
         if (! in_array(null, $prepRes['states'], true)) {

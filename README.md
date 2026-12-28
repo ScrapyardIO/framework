@@ -27,7 +27,7 @@ ext-posi / ext-ftdi            1:1 system and libftdi calls
 | Adapter | Driver name | Protocols | Hardware |
 |---|---|---|---|
 | `microscrap/scrapyard-linux` | `native` | I2C, SPI, UART, digital, PWM | Linux `i2c-dev`, `spidev`, serial ports, `libgpiod`, sysfs PWM; needs `ext-posi` |
-| `microscrap/scrapyard-usb` | `usb` | I2C, SPI, UART, digital | FTDI boards such as the FT232H: MPSSE for I2C, SPI and pins, the UART engine for serial; needs `ext-ftdi` |
+| `microscrap/scrapyard-ftdi` | `ftdi` | I2C, SPI, UART, digital | FTDI boards such as the FT232H: MPSSE for I2C, SPI and pins, the UART engine for serial; needs `ext-ftdi` |
 
 Without an adapter, every protocol uses the built-in `none` driver, which throws as soon as you try to connect.
 
@@ -50,6 +50,22 @@ The service provider is discovered automatically. It binds one connection manage
 | `circuit` | `GeneralPurposeIO\IntegratedCircuits\CircuitRegistry` |
 
 Each adapter registers its driver name on every manager it supports.
+
+### Setting up an application
+
+One command sets an application up on an adapter:
+
+```bash
+php computer scrapyard-io:install                               # pick the adapter, then how to install its extensions
+php computer scrapyard-io:install --driver=ftdi --via=packages  # that adapter, that way, no questions
+```
+
+| `--driver` | Adapter | On |
+|---|---|---|
+| `native` | `microscrap/scrapyard-linux` | Linux |
+| `ftdi` | `microscrap/scrapyard-ftdi` | Linux and macOS |
+
+It publishes `config/gpio.php` when the application has none, sets the adapter's driver as the default of every protocol it serves (the FTDI adapter has no PWM, which keeps its default), and installs the PHP extensions the adapter's package requires that this PHP does not load, by the route `scrapyard:ext` takes below. Composer refuses the adapter's package until those extensions load, so the command ends by naming it: `composer require microscrap/scrapyard-ftdi`. `venusian new` runs this command when ScrapyardIO is picked.
 
 ### Setting up a machine
 
