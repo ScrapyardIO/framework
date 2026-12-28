@@ -1,11 +1,11 @@
 ---
 type: Concept
 title: Display panels
-description: DisplayPanel and its children — the contract a pixel panel exposes so Surface EmbeddedDisplays can draw for it. Base plus WindowAddressable (and PipeablePanel under it), TransmitsFromMemory, StatesLayout, RefreshesOnCommand, Switchable; NutsAndBolts\WritesFromMemory for the bus.
+description: DisplayPanel and its children — the contract a pixel panel exposes so Surface EmbeddedDisplays can draw for it. Base plus WindowAddressable (and PipeablePanel under it), TransmitsFromMemory (and TransmitsOffThread under it), StatesLayout, RefreshesOnCommand, Switchable; NutsAndBolts\WritesFromMemory for the bus.
 tags: [contracts, integrated-circuits, display, panel, surface]
 status: draft
 generated: { by: claude-opus-5-5/claude-code, at: "2026-12-02T02:53:45Z" }
-revised: { by: claude-fable-5-2/claude-code, at: "2026-12-20T03:45:00Z", note: "PanelLayout::RGB888, and the first NeoPixel driver" }
+revised: { by: claude-fable-5-2/claude-code, at: "2026-12-27T23:00:00Z", note: "TransmitsOffThread: a send a worker carries out" }
 sources:
   - id: panel
     resource: src/GeneralPurposeIO/Contracts/IntegratedCircuits/DisplayPanel.php
@@ -28,6 +28,9 @@ sources:
   - id: from-memory
     resource: src/GeneralPurposeIO/Contracts/IntegratedCircuits/TransmitsFromMemory.php
     title: TransmitsFromMemory
+  - id: off-thread
+    resource: src/GeneralPurposeIO/Contracts/IntegratedCircuits/TransmitsOffThread.php
+    title: TransmitsOffThread
   - id: layout
     resource: src/GeneralPurposeIO/Contracts/IntegratedCircuits/StatesLayout.php
     title: StatesLayout and PanelLayout
@@ -61,6 +64,7 @@ Children, each `extends DisplayPanel`:
 | `WindowAddressable` | nothing — a marker: `transmit()` honours origin and size | SSD1306, ST7735 / ST7789 / ST7796 |
 | `PipeablePanel` (extends `WindowAddressable`) | `openWindow(x, y, w, h)`: window + memory write started, data line high; `pixelBus(): ?WritesFromMemory` | ST7735 / ST7789 / ST7796 on spidev |
 | `TransmitsFromMemory` | `transmitFrom(int $origin_x, int $origin_y, array $spans, ?int $frame_width = null, ?int $frame_height = null): void`: `transmit()` with the bytes at `[address, length]` spans in this process, packed in the chip's layout, valid until it returns; the chip frames them for its own connection; `CircuitException` when that connection cannot send from memory | SSD1306 (I2C, SPI) |
+| `TransmitsOffThread` (extends `TransmitsFromMemory`) | `transmitsOffThread(): bool`: whether it can as it is connected; `transmitFromOffThread(…same arguments…): Promise`: `transmitFrom()` queued on the panel's bus and carried out by a worker. Settles with null once the panel has the bytes, rejects with what `transmitFrom()` would have thrown from the bus; a wrong rectangle or byte count is thrown at the call, before anything is queued. The memory stays valid until the promise settles | SSD1306 on I2C |
 | `StatesLayout` | `layout(): PanelLayout`, the layout `transmit()` takes now | panels that can say it |
 | `RefreshesOnCommand` | `refresh(RefreshMode $mode = RefreshMode::FULL): void` | ePaper (SSD1608, JD79661, Spectra 6) — no package yet |
 | `Switchable` | `setDisplay(bool $on): void` | SSD1306, ST77xx |
@@ -86,6 +90,7 @@ Children, each `extends DisplayPanel`:
 
 `WindowAddressable` → send damage regions. Otherwise → whole frame. `PipeablePanel` → per region `openWindow()`, then `pixelBus()->writeFrom([[address, length], …])`: the window's bytes sent from memory in this process, no PHP bytes. `NutsAndBolts\WritesFromMemory::writeFrom()`: spans in order as one write to the slave, addresses trusted; it throws the protocol's own `GPIOLevelException` subclass when the bus cannot send from memory as configured, on SPI `SPIException::memoryNeedsNativeBitOrder()` where bits are reversed in software.
 `TransmitsFromMemory` → `transmitFrom()` with the region's spans; the chip, not the consumer, knows its connection. `transmit()` with a list stays beside it.
+`TransmitsOffThread` with `transmitsOffThread()` true → `transmitFromOffThread()`, so the caller's loop does not wait for the bus. The consumer owns the memory until the promise settles: it sends from memory nothing else writes meanwhile, has one frame on its way at a time, and waits for it before it lets the memory go. A rejection is a frame the panel did not get; the consumer falls back to `transmitFrom()`. The job reads this process's memory, so the pool `via()` takes must run its workers as threads ([gpio-protocols](/gpio-protocols.md), *Send from memory*): under a process pool the promise rejects with `memoryInAnotherProcess()` and nothing reaches the bus.[^off-thread]
 `RefreshesOnCommand` → `refresh()` once per frame after the last transmit.
 `Switchable` → `setDisplay(false)` on close, and show/hide map to it.
 
@@ -99,5 +104,6 @@ not written: no panel on the bench needs it.
 [^refresh]: RefreshesOnCommand
 [^mode]: RefreshMode
 [^switch]: Switchable
+[^off-thread]: TransmitsOffThread
 [^layout]: StatesLayout, PanelLayout
 [^tests]: contract shape tests

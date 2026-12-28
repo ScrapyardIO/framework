@@ -1,5 +1,11 @@
 # scrapyard-io/framework Update Log
 
+## 2026-12-27
+
+* **Version**: 0.12.3 in the root manifest. A patch on the 0.12 line: `dev-main` stays `0.12.x-dev` and sibling constraints stay `^0.12.0`. It carries the entry below: `TransmitsOffThread`. A package that implements it requires `gpio/contracts` ^0.12.3. The overview counts 144 PHP files, with 64 under Contracts and 18 under Core, the true counts.
+* **Addition**: [display-panels.md](/display-panels.md) — `Contracts\IntegratedCircuits\TransmitsOffThread extends TransmitsFromMemory`: `transmitsOffThread(): bool` and `transmitFromOffThread(...): Promise`, `transmitFrom()` queued on the panel's bus for a worker. Until now a consumer could only call the blocking `transmitFrom()`: `via()` was on the bus transports, and no panel contract reached it. Measured on a Pi 5 with an SSD1306 on I2C at 1 MHz, a whole 128×64 frame held the caller's loop about 15 ms. `dept-of-scrapyard-robotics/ssd1306` implements it and Topside's `WiredPanel` consumes it.
+* **Verified**: 308 passed (928 assertions) on PHP 8.4.29 ZTS on macOS, in a fresh copy installed from Packagist, with the new `tests/IntegratedCircuits/TransmitsOffThreadTest.php` among them.
+
 ## 2026-12-20
 
 * **Version**: 0.12.2 in the root manifest. A patch on the 0.12 line: `dev-main` stays `0.12.x-dev` and sibling constraints stay `^0.12.0`. It carries the entries below for 2026-12-20: `PanelLayout::RGB888` and `PanelLayout::BGR888`. `dept-of-scrapyard-robotics/ws281x` 0.12.0 requires `gpio/contracts` ^0.12.2 for `BGR888`.
