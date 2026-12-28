@@ -1,7 +1,7 @@
 ---
 type: Framework
 title: scrapyard-io/framework overview
-description: What ships at 0.12.3 — ten dirs, nine splits, file counts, stack position, port lineage.
+description: What ships at 0.12.4 — ten dirs, nine splits, file counts, stack position, port lineage.
 tags: [overview, tree, stack]
 status: draft
 generated: { by: claude-opus-5/claude-code, at: "2026-09-15T04:00:00Z" }
@@ -20,14 +20,14 @@ sources:
 
 # What ships
 
-0.12.3 GPIO framework for Venusian. Ten dirs under `src/GeneralPurposeIO`: Contracts, Core, Digital, I2C, IntegratedCircuits, Memory, NutsAndBolts, PWM, SPI, UART. Nine split as `gpio/*` packages; `Core` not split. 144 PHP files total (`find src -name '*.php' | wc -l`).
+0.12.4 GPIO framework for Venusian. Ten dirs under `src/GeneralPurposeIO`: Contracts, Core, Digital, I2C, IntegratedCircuits, Memory, NutsAndBolts, PWM, SPI, UART. Nine split as `gpio/*` packages; `Core` not split. 147 PHP files total (`find src -name '*.php' | wc -l`).
 
 Per-dir count:
 
 | Dir | Files |
 |---|---|
 | Contracts | 64 |
-| Core | 18 |
+| Core | 21 |
 | Digital | 8 |
 | I2C | 8 |
 | IntegratedCircuits | 5 |
@@ -39,7 +39,7 @@ Per-dir count:
 
 Requires `venusian-voyager/{io-pools,contracts,collections,nuts-and-bolts,console,process,workflows} ^0.12.0` — components, not `venusian/framework` — plus `laravel/prompts`, `symfony/{filesystem,process}` and `composer-runtime-api` for the dev commands. PHP `^8.4|^8.5|^8.6`. Namespace root `GeneralPurposeIO\`.
 
-Core is the aggregate `ScrapyardIOServiceProvider` and the two machine-setup dev commands it registers ([dev-commands.md](dev-commands.md)): it merges `config/gpio.php` (protocol defaults only) and aggregates the five protocol providers, `MemoryServiceProvider` and `IntegratedCircuitsServiceProvider`. No MagicAliases — managers are reached by container key (`gpio.i2c`, `gpio.spi`, `gpio.uart`, `gpio.digital`, `gpio.pwm`, `gpio.memory`, `circuit`). No `gpio` dock resource: the transports ride the IOPools `Loop` directly (see [gpio-protocols.md](gpio-protocols.md)).
+Core is the aggregate `ScrapyardIOServiceProvider` and the two dev commands it registers, `scrapyard-io:install` for an application and `scrapyard:ext` for a machine ([dev-commands.md](dev-commands.md)): it merges `config/gpio.php` (protocol defaults only) and aggregates the five protocol providers, `MemoryServiceProvider` and `IntegratedCircuitsServiceProvider`. No MagicAliases — managers are reached by container key (`gpio.i2c`, `gpio.spi`, `gpio.uart`, `gpio.digital`, `gpio.pwm`, `gpio.memory`, `circuit`). No `gpio` dock resource: the transports ride the IOPools `Loop` directly (see [gpio-protocols.md](gpio-protocols.md)).
 
 # Stack position
 

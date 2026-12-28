@@ -1,5 +1,11 @@
 # scrapyard-io/framework Update Log
 
+## 2026-12-28
+
+* **Version**: 0.12.4 in the root manifest. A patch on the 0.12 line: `dev-main` stays `0.12.x-dev` and sibling constraints stay `^0.12.0`. It carries the entry below: the `scrapyard-io:install` command. 0.12.3 was tagged on 2026-12-27 with `TransmitsOffThread` alone, before the command was committed. The overview counts 147 PHP files, with 64 under Contracts and 21 under Core, the true counts.
+* **Addition**: [dev-commands.md](/dev-commands.md) — `scrapyard-io:install {--driver=} {--via=}` sets an application up on one adapter: `native` (`microscrap/scrapyard-linux`) or `ftdi` (`microscrap/scrapyard-ftdi`). It publishes `config/gpio.php` when the application has none, sets the adapter's driver as the default of each protocol it serves, and installs the extensions the adapter's package requires through `ExtensionsFlow`, which now takes a `wanted` set and shows no list for it. Three new files under Core: `Console/ScrapyardInstallCommand`, `Setup/Adapter`, `Setup/GpioDefaults`. `venusian/installer` 0.12.0 runs the command from `venusian new`, so that step needs 0.12.4.
+* **Verified**: 316 passed (958 assertions) on PHP 8.4.29 ZTS on macOS in this tree, with `tests/Core/ScrapyardInstallTest.php` among them. By hand on macOS in an app made from the 0.12 skeleton, `scrapyard-io:install --driver=ftdi` set the five defaults and `--driver=native` was refused as Linux only; on a Jetson (Linux arm64) `--driver=native` installed gpiod, chardev and drm.
+
 ## 2026-12-27
 
 * **Version**: 0.12.3 in the root manifest. A patch on the 0.12 line: `dev-main` stays `0.12.x-dev` and sibling constraints stay `^0.12.0`. It carries the entry below: `TransmitsOffThread`. A package that implements it requires `gpio/contracts` ^0.12.3. The overview counts 144 PHP files, with 64 under Contracts and 18 under Core, the true counts.

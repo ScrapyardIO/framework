@@ -1,7 +1,7 @@
 ---
 type: Module
-title: scrapyard:ext
-description: The dev command that sets a machine up for ScrapyardIO — posi, gpiod, chardev, drm and ftdi, by clone and installer, PIE, or apt and Homebrew packages.
+title: scrapyard-io:install and scrapyard:ext
+description: The dev commands that set an application up on an adapter and a machine up for ScrapyardIO — posi, gpiod, chardev, drm and ftdi, by clone and installer, PIE, or apt and Homebrew packages.
 resource: src/GeneralPurposeIO/Core/
 tags: [console, computer, extensions, pie, apt, homebrew, workflows]
 status: draft
@@ -13,6 +13,9 @@ sources:
   - id: ext
     resource: src/GeneralPurposeIO/Core/Extensions/
     title: ExtensionsFlow, ScrapyardExtension and the nodes
+  - id: setup
+    resource: src/GeneralPurposeIO/Core/Setup/
+    title: Adapter and GpioDefaults
   - id: host
     resource: src/GeneralPurposeIO/Core/Host.php
     title: Host
@@ -27,13 +30,31 @@ sources:
 # Use
 
 ```bash
+php computer scrapyard-io:install                               # pick the adapter, then the route
+php computer scrapyard-io:install --driver=ftdi --via=packages  # that adapter, that route, no questions
 php computer scrapyard:ext                    # list, pick, then pick the route
 php computer scrapyard:ext ftdi --via=pie     # that one, that route, no questions
 ```
 
-Registered by `ScrapyardIOServiceProvider::registerCommands()`: the class bound as a singleton, then `commands()`. The console builds its list through Symfony's `ContainerCommandLoader`, whose `has()` asks the container, so an unbound command never lists.[^provider] Names: `install:ext` belongs to venusian/framework.
+Both registered by `ScrapyardIOServiceProvider::registerCommands()`: each class bound as a singleton, then `commands()`. The console builds its list through Symfony's `ContainerCommandLoader`, whose `has()` asks the container, so an unbound command never lists.[^provider] Names: `install:ext` belongs to venusian/framework.
 
 Exit 0: everything asked for `installed`, nothing to install, or nothing selected. Exit 1 otherwise. A non-interactive run with no name ends with the list of names, and with no `--via` the list of routes.
+
+# scrapyard-io:install
+
+Sets an application up on one adapter (`Setup\Adapter`), whose value is the driver name its package registers and what `--driver` takes.[^setup]
+
+| `--driver` | Package | Protocols given the default | Extensions |
+|---|---|---|---|
+| `native` | `microscrap/scrapyard-linux` | uart, i2c, spi, digital-in, digital-out, pwm | posi, gpiod, chardev, drm |
+| `ftdi` | `microscrap/scrapyard-ftdi` | uart, i2c, spi, digital-in, digital-out | ftdi |
+
+* Adapter: `--driver`, or a `select` of the adapters this operating system can have, with a `note` naming the rest. An adapter is refused where one of its extensions is (`ScrapyardExtension::unsupportedOn()`), so `native` is Linux only. Unknown name, refused adapter, or no `--driver` on a non-interactive run: an error naming the choices, exit 1.
+* Config: `vendor:publish --tag=gpio-config` when the application has no `config/gpio.php`, then `GpioDefaults::apply()` rewrites `'<protocol>' => ['default' => '<name>'` for each protocol the adapter serves. A protocol the file has no default for is named in a warning and left.
+* Extensions: `ExtensionsFlow` with the bag's `wanted` set to the adapter's extensions. `ExtensionStateNode` selects the installable ones and shows no list; with none installable the note reads `Nothing to install: …`. The route is `--via`, or asked, as below.
+* The adapter's package is not required by the command: Composer refuses it until its extensions load. The last line names it, `composer require <package>`, or says the package is already installed.
+
+Exit 0: every extension `installed`, or nothing to install. Exit 1 otherwise; the driver is then already the default, and the warning says to run `scrapyard:ext`.
 
 # scrapyard:ext
 
@@ -65,10 +86,11 @@ Plain `laravel/prompts` `multiselect` + a `note` naming the rows that cannot be 
 
 # Not covered by Pest
 
-Real PIE, git, brew and apt runs, downloads, sudo prompts, the command's `handle()`. Proved by hand 2026-10-04 in a 0.10 app copy on macOS (php84): `scrapyard:ext ftdi` replaced a loaded 0.9.0 with 0.10.0 through PIE.
+Real PIE, git, brew and apt runs, downloads, sudo prompts, either command's `handle()`. `tests/Core/ScrapyardInstallTest.php` covers `Adapter`, `GpioDefaults` and the flow's `wanted` set; `scrapyard-io:install` itself was proved by hand 2026-12-27 in an app made from the 0.12 skeleton (ftdi on macOS, native on a Jetson). Proved by hand 2026-10-04 in a 0.10 app copy on macOS (php84): `scrapyard:ext ftdi` replaced a loaded 0.9.0 with 0.10.0 through PIE.
 
 [^provider]: ScrapyardIOServiceProvider
 [^ext]: ExtensionsFlow, ScrapyardExtension and the nodes
+[^setup]: Adapter and GpioDefaults
 [^host]: Host
 [^tests]: Pest coverage for the interview
 [^install-ext]: venusian/framework install:ext, the pattern scrapyard:ext follows
